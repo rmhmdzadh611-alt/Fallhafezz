@@ -86,12 +86,10 @@ public class MainActivity extends AppCompatActivity {
     private Button copyBtn;
     private Button shareBtn;
     private Button openDivanFalBtn;
-    private Button homeBtn;
 
     private TextView divanTitle;
     private EditText searchInput;
     private LinearLayout divanListContainer;
-    private Button divanBackBtn;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -110,14 +108,14 @@ public class MainActivity extends AppCompatActivity {
         root.setOrientation(LinearLayout.VERTICAL);
         root.setPadding(44, 36, 44, 60);
 
-        // نوار بالای صفحه با علامت دارک/لایت مود
+        // نوار بالای صفحه: فقط بازگشت کنار صفحه + عنوان + علامت دارک/لایت مود
         topBar = new LinearLayout(this);
         topBar.setOrientation(LinearLayout.HORIZONTAL);
         topBar.setGravity(Gravity.CENTER_VERTICAL);
         topBar.setPadding(8, 8, 8, 28);
 
         backIconBtn = createIconBadge("→");
-        backIconBtn.setVisibility(View.GONE);
+        backIconBtn.setVisibility(View.INVISIBLE);
 
         topSectionLabel = new TextView(this);
         topSectionLabel.setText("نیت و شروع");
@@ -155,7 +153,7 @@ public class MainActivity extends AppCompatActivity {
         welcomeTitle.setPadding(0, 0, 0, 14);
 
         welcomeSubtitle = new TextView(this);
-        welcomeSubtitle.setText("نیت کنید، دمی درنگ نمایید و فال خود را بگویید.");
+        welcomeSubtitle.setText(".نیت کنید و کلیک کنید");
         welcomeSubtitle.setTextSize(16f);
         welcomeSubtitle.setLineSpacing(10f, 1.25f);
         welcomeSubtitle.setGravity(Gravity.CENTER);
@@ -221,7 +219,6 @@ public class MainActivity extends AppCompatActivity {
         copyBtn = createStyledButton("کپی غزل");
         shareBtn = createStyledButton("اشتراک‌گذاری");
         openDivanFalBtn = createStyledButton("دیوان حافظ");
-        homeBtn = createStyledButton("صفحه اول");
 
         LinearLayout rowNav = new LinearLayout(this);
         rowNav.setOrientation(LinearLayout.HORIZONTAL);
@@ -239,11 +236,10 @@ public class MainActivity extends AppCompatActivity {
         rowShare.addView(copyBtn, halfParams(0, 0, 10, 0));
         rowShare.addView(shareBtn, halfParams(0, 10, 0, 0));
 
-        LinearLayout rowDivanHome = new LinearLayout(this);
-        rowDivanHome.setOrientation(LinearLayout.HORIZONTAL);
-        rowDivanHome.setPadding(0, 12, 0, 0);
-        rowDivanHome.addView(openDivanFalBtn, halfParams(0, 0, 10, 0));
-        rowDivanHome.addView(homeBtn, halfParams(0, 10, 0, 0));
+        LinearLayout rowDivan = new LinearLayout(this);
+        rowDivan.setOrientation(LinearLayout.HORIZONTAL);
+        rowDivan.setPadding(0, 12, 0, 0);
+        rowDivan.addView(openDivanFalBtn, fullWidthParams(0));
 
         falSection.addView(titleView);
         falSection.addView(subtitleView);
@@ -251,9 +247,9 @@ public class MainActivity extends AppCompatActivity {
         falSection.addView(rowNav);
         falSection.addView(rowFal);
         falSection.addView(rowShare);
-        falSection.addView(rowDivanHome);
+        falSection.addView(rowDivan);
 
-        // بخش دیوان حافظ
+        // بخش دیوان حافظ: لیست غزل‌ها بالا و نوار جست‌وجو پایین صفحه
         divanSection = new LinearLayout(this);
         divanSection.setOrientation(LinearLayout.VERTICAL);
         divanSection.setVisibility(View.GONE);
@@ -263,7 +259,10 @@ public class MainActivity extends AppCompatActivity {
         divanTitle.setTextSize(24f);
         divanTitle.setTypeface(Typeface.DEFAULT_BOLD);
         divanTitle.setGravity(Gravity.CENTER);
-        divanTitle.setPadding(0, 0, 0, 18);
+        divanTitle.setPadding(0, 0, 0, 20);
+
+        divanListContainer = new LinearLayout(this);
+        divanListContainer.setOrientation(LinearLayout.VERTICAL);
 
         searchInput = new EditText(this);
         searchInput.setHint("جستجو در عنوان یا شماره غزل...");
@@ -272,19 +271,9 @@ public class MainActivity extends AppCompatActivity {
         searchInput.setSingleLine(true);
         searchInput.setPadding(28, 24, 28, 24);
 
-        divanBackBtn = createStyledButton("بازگشت");
-
-        divanListContainer = new LinearLayout(this);
-        divanListContainer.setOrientation(LinearLayout.VERTICAL);
-
         divanSection.addView(divanTitle);
-        divanSection.addView(searchInput);
-        divanSection.addView(divanBackBtn, fullWidthParams(16));
-
-        LinearLayout listSpacer = new LinearLayout(this);
-        listSpacer.setMinimumHeight(20);
-        divanSection.addView(listSpacer);
         divanSection.addView(divanListContainer);
+        divanSection.addView(searchInput, fullWidthParams(20));
 
         contentWrapper.addView(welcomeSection);
         contentWrapper.addView(falSection);
@@ -326,8 +315,6 @@ public class MainActivity extends AppCompatActivity {
             scrollTop();
         });
 
-        divanBackBtn.setOnClickListener(v -> handleBackNavigation());
-
         prevBtn.setOnClickListener(v -> {
             renderPreviousGhazal();
             scrollTop();
@@ -340,11 +327,6 @@ public class MainActivity extends AppCompatActivity {
 
         randomFalBtn.setOnClickListener(v -> {
             renderRandomGhazal();
-            scrollTop();
-        });
-
-        homeBtn.setOnClickListener(v -> {
-            showSection(welcomeSection);
             scrollTop();
         });
 
@@ -521,8 +503,6 @@ public class MainActivity extends AppCompatActivity {
         int primaryBtnBg = isDarkMode ? Color.parseColor("#A46A38") : Color.parseColor("#6B4423");
         int secondaryBtnBg = isDarkMode ? Color.parseColor("#2E2620") : Color.parseColor("#E3D6C3");
         int secondaryBtnText = isDarkMode ? Color.parseColor("#F3E9DC") : Color.parseColor("#2A1E14");
-        int softBtnBg = isDarkMode ? Color.parseColor("#26201B") : Color.parseColor("#EFE6D8");
-        int softBtnText = isDarkMode ? Color.parseColor("#DFCBB4") : Color.parseColor("#4A3525");
 
         scrollView.setBackgroundColor(bgColor);
 
@@ -567,8 +547,6 @@ public class MainActivity extends AppCompatActivity {
         styleButton(openDivanFalBtn, secondaryBtnBg, secondaryBtnText);
         styleButton(copyBtn, secondaryBtnBg, secondaryBtnText);
         styleButton(shareBtn, secondaryBtnBg, secondaryBtnText);
-        styleButton(homeBtn, softBtnBg, softBtnText);
-        styleButton(divanBackBtn, softBtnBg, softBtnText);
     }
 
     private GradientDrawable createCircleBadgeDrawable(int bgColor, int strokeColor) {
