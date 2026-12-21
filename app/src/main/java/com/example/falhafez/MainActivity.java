@@ -156,7 +156,7 @@ public class MainActivity extends AppCompatActivity {
         welcomeTitle.setPadding(0, 0, 0, 14);
 
         welcomeSubtitle = new TextView(this);
-        welcomeSubtitle.setText("نیت کنید، دمی درنگ نمایید و فال خود را بگویید.");
+        welcomeSubtitle.setText(".نیت کنید و کلیک کنید");
         welcomeSubtitle.setTextSize(16f);
         welcomeSubtitle.setLineSpacing(10f, 1.25f);
         welcomeSubtitle.setGravity(Gravity.CENTER);
