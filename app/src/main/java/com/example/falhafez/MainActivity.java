@@ -20,7 +20,9 @@ import androidx.appcompat.app.AppCompatActivity;
 import org.json.JSONArray;
 import org.json.JSONObject;
 
+import java.io.BufferedReader;
 import java.io.InputStream;
+import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
 import java.util.Random;
 
@@ -158,22 +160,60 @@ public class MainActivity extends AppCompatActivity {
     }
 
     private void loadGhazalsFromAssets() {
-        try (InputStream is = getAssets().open("hafez_ghazals.json")) {
-            byte[] buffer = new byte[is.available()];
-            int read = is.read(buffer);
-            if (read > 0) {
-                String json = new String(buffer, 0, read, StandardCharsets.UTF_8);
-                ghazals = new JSONArray(json);
+        try (InputStream is = openGhazalStream();
+             BufferedReader reader = new BufferedReader(new InputStreamReader(is, StandardCharsets.UTF_8))) {
+
+            StringBuilder sb = new StringBuilder();
+            String line;
+            while ((line = reader.readLine()) != null) {
+                sb.append(line).append('\n');
+            }
+
+            String raw = sb.toString().trim();
+            if (raw.startsWith("\uFEFF")) {
+                raw = raw.substring(1).trim();
+            }
+
+            if (raw.startsWith("{")) {
+                JSONObject rootObj = new JSONObject(raw);
+                JSONArray poems = rootObj.optJSONArray("Poems");
+                JSONArray normalized = new JSONArray();
+                if (poems != null) {
+                    for (int i = 0; i < poems.length(); i++) {
+                        JSONObject p = poems.optJSONObject(i);
+                        if (p == null) continue;
+                        JSONObject item = new JSONObject();
+                        item.put("id", p.optInt("Id", i + 1));
+                        item.put("title", p.optString("Title", "غزل شماره " + (i + 1)));
+                        String plain = p.optString("PlainText", "")
+                                .replace("\r\n", "\n")
+                                .replace("\r", "\n")
+                                .trim();
+                        item.put("text", plain);
+                        normalized.put(item);
+                    }
+                }
+                ghazals = normalized;
+            } else {
+                ghazals = new JSONArray(raw);
             }
         } catch (Exception e) {
             ghazals = new JSONArray();
         }
     }
 
+    private InputStream openGhazalStream() throws Exception {
+        try {
+            return getAssets().open("hafez_full.json");
+        } catch (Exception ignored) {
+            return getAssets().open("hafez_ghazals.json");
+        }
+    }
+
     private void renderRandomGhazal(TextView titleView, TextView bodyView) {
         if (ghazals.length() == 0) {
             titleView.setText("خطا در بارگذاری");
-            bodyView.setText("فایل hafez_ghazals.json در پوشه assets یافت نشد.");
+            bodyView.setText("فایل hafez_full.json در پوشه assets یافت نشد یا ساختار آن معتبر نیست.");
             currentShareText = "";
             return;
         }
