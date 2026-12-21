@@ -25,7 +25,24 @@ jobs:
           gradle-version: 7.5.1
       - name: Validate ghazals JSON
         run: |
-          python3 -c "import json; d=json.load(open('app/src/main/assets/hafez_ghazals.json', encoding='utf-8')); assert isinstance(d, list) and len(d) > 0"
+          python3 - <<'EOF'
+          import json, os
+
+          full_path = 'app/src/main/assets/hafez_full.json'
+          legacy_path = 'app/src/main/assets/hafez_ghazals.json'
+
+          if os.path.exists(full_path):
+              with open(full_path, encoding='utf-8-sig') as f:
+                  data = json.load(f)
+              poems = data.get('Poems') if isinstance(data, dict) else data
+              assert isinstance(poems, list) and len(poems) > 0, "Poems list is empty or invalid"
+          elif os.path.exists(legacy_path):
+              with open(legacy_path, encoding='utf-8-sig') as f:
+                  data = json.load(f)
+              assert isinstance(data, list) and len(data) > 0, "Ghazals list is empty or invalid"
+          else:
+              raise FileNotFoundError("No ghazals JSON file found in app/src/main/assets/")
+          EOF
       - name: Build Debug APK
         run: gradle assembleDebug --no-daemon --stacktrace
       - name: Upload APK artifact
