@@ -38,13 +38,12 @@ public class MainActivity extends AppCompatActivity {
 
     private static final String PREFS_NAME = "falhafez_prefs";
     private static final String KEY_DARK_MODE = "dark_mode";
-    private static final String KEY_LIGHT_PALETTE = "light_btn_palette";
+    private static final String KEY_COLOR_PALETTE = "btn_color_palette";
 
-    private static final String[][] LIGHT_PALETTES = {
-            {"قهوه‌ای سنتی", "#6B4423", "#E3D6C3", "#2A1E14"},
-            {"فیروزه‌ای کاشی", "#1F6F78", "#D7ECEE", "#123A3F"},
-            {"زرشکی ایرانی", "#7D2E3B", "#F0DCDF", "#3B131A"},
-            {"سبز زمردی", "#2D6A4F", "#DCEEE5", "#143627"}
+    private static final String[][] COLOR_PALETTES = {
+            {"قرمز", "#B83A3A", "#F2D8D8", "#4A1515"},
+            {"سبز", "#2E7D5B", "#D8EFE4", "#133B2A"},
+            {"آبی", "#2F659E", "#D8E6F5", "#132D4A"}
     };
 
     private static class GhazalItem {
@@ -66,7 +65,7 @@ public class MainActivity extends AppCompatActivity {
     private int lastIndex = -1;
     private String currentShareText = "";
     private boolean isDarkMode = false;
-    private int lightPaletteIndex = 0;
+    private int paletteIndex = 0;
     private boolean openedDivanFromWelcome = false;
 
     private FrameLayout screenContainer;
@@ -106,7 +105,7 @@ public class MainActivity extends AppCompatActivity {
 
     private TextView settingsTitle;
     private TextView settingsHint;
-    private final Button[] paletteButtons = new Button[LIGHT_PALETTES.length];
+    private final Button[] paletteButtons = new Button[COLOR_PALETTES.length];
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -114,9 +113,9 @@ public class MainActivity extends AppCompatActivity {
 
         SharedPreferences prefs = getSharedPreferences(PREFS_NAME, MODE_PRIVATE);
         isDarkMode = prefs.getBoolean(KEY_DARK_MODE, false);
-        lightPaletteIndex = prefs.getInt(KEY_LIGHT_PALETTE, 0);
-        if (lightPaletteIndex < 0 || lightPaletteIndex >= LIGHT_PALETTES.length) {
-            lightPaletteIndex = 0;
+        paletteIndex = prefs.getInt(KEY_COLOR_PALETTE, 0);
+        if (paletteIndex < 0 || paletteIndex >= COLOR_PALETTES.length) {
+            paletteIndex = 0;
         }
 
         loadGhazalsFromAssets();
@@ -270,21 +269,21 @@ public class MainActivity extends AppCompatActivity {
         divanSection.addView(divanTitle);
         divanSection.addView(divanListContainer);
 
-        // ---------------- تنظیمات رنگ دکمه‌ها (فقط لایت مود) ----------------
+        // ---------------- تنظیمات رنگ دکمه‌ها (قرمز / سبز / آبی) ----------------
         settingsSection = new LinearLayout(this);
         settingsSection.setOrientation(LinearLayout.VERTICAL);
         settingsSection.setPadding(40, 48, 40, 48);
         settingsSection.setVisibility(View.GONE);
 
         settingsTitle = new TextView(this);
-        settingsTitle.setText("رنگ دکمه‌ها (حالت روز)");
+        settingsTitle.setText("انتخاب رنگ دکمه‌ها");
         settingsTitle.setTextSize(22f);
         settingsTitle.setTypeface(Typeface.DEFAULT_BOLD);
         settingsTitle.setGravity(Gravity.CENTER);
         settingsTitle.setPadding(0, 0, 0, 10);
 
         settingsHint = new TextView(this);
-        settingsHint.setText("این تنظیم فقط در حالت روز اعمال می‌شود.");
+        settingsHint.setText("در حالت شب همین رنگ‌ها کمی تیره‌تر اعمال می‌شوند.");
         settingsHint.setTextSize(14f);
         settingsHint.setGravity(Gravity.CENTER);
         settingsHint.setPadding(0, 0, 0, 28);
@@ -292,12 +291,12 @@ public class MainActivity extends AppCompatActivity {
         settingsSection.addView(settingsTitle);
         settingsSection.addView(settingsHint);
 
-        for (int i = 0; i < LIGHT_PALETTES.length; i++) {
+        for (int i = 0; i < COLOR_PALETTES.length; i++) {
             final int idx = i;
-            Button pBtn = createStyledButton(LIGHT_PALETTES[i][0]);
+            Button pBtn = createStyledButton(COLOR_PALETTES[i][0]);
             pBtn.setOnClickListener(v -> {
-                lightPaletteIndex = idx;
-                prefs.edit().putInt(KEY_LIGHT_PALETTE, lightPaletteIndex).apply();
+                paletteIndex = idx;
+                prefs.edit().putInt(KEY_COLOR_PALETTE, paletteIndex).apply();
                 applyTheme();
                 Toast.makeText(this, "رنگ دکمه‌ها تغییر کرد", Toast.LENGTH_SHORT).show();
             });
@@ -370,7 +369,6 @@ public class MainActivity extends AppCompatActivity {
         });
 
         settingsIconBtn.setOnClickListener(v -> {
-            if (isDarkMode) return;
             showSection(settingsSection);
             scrollTop();
         });
@@ -499,7 +497,7 @@ public class MainActivity extends AppCompatActivity {
             topSectionLabel.setText("نیت و شروع");
             backIconBtn.setVisibility(View.INVISIBLE);
             themeIconBtn.setVisibility(View.VISIBLE);
-            settingsIconBtn.setVisibility(isDarkMode ? View.INVISIBLE : View.VISIBLE);
+            settingsIconBtn.setVisibility(View.VISIBLE);
         }
     }
 
@@ -603,6 +601,14 @@ public class MainActivity extends AppCompatActivity {
         }
     }
 
+    private int darkenColor(int color, float factor) {
+        int a = Color.alpha(color);
+        int r = Math.round(Color.red(color) * factor);
+        int g = Math.round(Color.green(color) * factor);
+        int b = Math.round(Color.blue(color) * factor);
+        return Color.argb(a, Math.min(r, 255), Math.min(g, 255), Math.min(b, 255));
+    }
+
     private void applyTheme() {
         int bgColor = isDarkMode ? Color.parseColor("#14110F") : Color.parseColor("#F5EFE6");
         int barBgColor = isDarkMode ? Color.parseColor("#191512") : Color.parseColor("#EFE7DC");
@@ -614,20 +620,13 @@ public class MainActivity extends AppCompatActivity {
         int bodyText = isDarkMode ? Color.parseColor("#EDE3D5") : Color.parseColor("#1E1813");
         int hintColor = isDarkMode ? Color.parseColor("#8E7B68") : Color.parseColor("#8A735C");
 
-        int primaryBtnBg;
-        int secondaryBtnBg;
-        int secondaryBtnText;
+        String[] palette = COLOR_PALETTES[paletteIndex];
+        int basePrimary = Color.parseColor(palette[1]);
+        int baseSecondary = Color.parseColor(palette[2]);
 
-        if (isDarkMode) {
-            primaryBtnBg = Color.parseColor("#A46A38");
-            secondaryBtnBg = Color.parseColor("#2E2620");
-            secondaryBtnText = Color.parseColor("#F3E9DC");
-        } else {
-            String[] palette = LIGHT_PALETTES[lightPaletteIndex];
-            primaryBtnBg = Color.parseColor(palette[1]);
-            secondaryBtnBg = Color.parseColor(palette[2]);
-            secondaryBtnText = Color.parseColor(palette[3]);
-        }
+        int primaryBtnBg = isDarkMode ? darkenColor(basePrimary, 0.58f) : basePrimary;
+        int secondaryBtnBg = isDarkMode ? darkenColor(basePrimary, 0.34f) : baseSecondary;
+        int secondaryBtnText = isDarkMode ? Color.parseColor("#F3E9DC") : Color.parseColor(palette[3]);
 
         screenContainer.setBackgroundColor(bgColor);
         topBar.setBackgroundColor(barBgColor);
@@ -663,8 +662,9 @@ public class MainActivity extends AppCompatActivity {
         settingsHint.setTextColor(secondaryText);
 
         for (int i = 0; i < paletteButtons.length; i++) {
-            int pBg = Color.parseColor(LIGHT_PALETTES[i][1]);
-            String label = (i == lightPaletteIndex ? "✓ " : "") + LIGHT_PALETTES[i][0];
+            int pBase = Color.parseColor(COLOR_PALETTES[i][1]);
+            int pBg = isDarkMode ? darkenColor(pBase, 0.58f) : pBase;
+            String label = (i == paletteIndex ? "✓ " : "") + COLOR_PALETTES[i][0];
             paletteButtons[i].setText(label);
             styleButton(paletteButtons[i], pBg, Color.WHITE);
         }
