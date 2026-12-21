@@ -14,6 +14,7 @@ import android.view.Gravity;
 import android.view.View;
 import android.widget.Button;
 import android.widget.EditText;
+import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
@@ -59,15 +60,19 @@ public class MainActivity extends AppCompatActivity {
     private boolean isDarkMode = false;
     private boolean openedDivanFromWelcome = false;
 
-    private ScrollView scrollView;
+    private FrameLayout screenContainer;
     private LinearLayout topBar;
     private TextView topSectionLabel;
     private TextView themeIconBtn;
     private TextView backIconBtn;
 
+    private ScrollView scrollView;
     private LinearLayout welcomeSection;
     private LinearLayout falSection;
     private LinearLayout divanSection;
+
+    private FrameLayout stickySearchBar;
+    private EditText searchInput;
 
     private TextView welcomeTitle;
     private TextView welcomeSubtitle;
@@ -88,7 +93,6 @@ public class MainActivity extends AppCompatActivity {
     private Button openDivanFalBtn;
 
     private TextView divanTitle;
-    private EditText searchInput;
     private LinearLayout divanListContainer;
 
     @Override
@@ -100,19 +104,17 @@ public class MainActivity extends AppCompatActivity {
 
         loadGhazalsFromAssets();
 
-        scrollView = new ScrollView(this);
-        scrollView.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
-        scrollView.setFillViewport(true);
+        screenContainer = new FrameLayout(this);
+        screenContainer.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
 
-        LinearLayout root = new LinearLayout(this);
-        root.setOrientation(LinearLayout.VERTICAL);
-        root.setPadding(44, 36, 44, 60);
+        LinearLayout mainColumn = new LinearLayout(this);
+        mainColumn.setOrientation(LinearLayout.VERTICAL);
 
-        // نوار بالای صفحه: فقط بازگشت کنار صفحه + عنوان + علامت دارک/لایت مود
+        // نوار بالای ثابت (همراه با اسکرول بالا و پایین می‌ماند)
         topBar = new LinearLayout(this);
         topBar.setOrientation(LinearLayout.HORIZONTAL);
         topBar.setGravity(Gravity.CENTER_VERTICAL);
-        topBar.setPadding(8, 8, 8, 28);
+        topBar.setPadding(36, 32, 36, 20);
 
         backIconBtn = createIconBadge("→");
         backIconBtn.setVisibility(View.INVISIBLE);
@@ -132,14 +134,15 @@ public class MainActivity extends AppCompatActivity {
         topBar.addView(topSectionLabel, labelParams);
         topBar.addView(themeIconBtn);
 
+        scrollView = new ScrollView(this);
+        scrollView.setFillViewport(true);
+
         LinearLayout contentWrapper = new LinearLayout(this);
         contentWrapper.setOrientation(LinearLayout.VERTICAL);
         contentWrapper.setGravity(Gravity.CENTER_VERTICAL);
+        contentWrapper.setPadding(44, 24, 44, 170);
 
-        LinearLayout.LayoutParams wrapperParams = new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f);
-
-        // صفحه اول (نیت و شروع)
+        // ---------------- صفحه اول (نیت و شروع) ----------------
         welcomeSection = new LinearLayout(this);
         welcomeSection.setOrientation(LinearLayout.VERTICAL);
         welcomeSection.setPadding(40, 52, 40, 52);
@@ -153,7 +156,7 @@ public class MainActivity extends AppCompatActivity {
         welcomeTitle.setPadding(0, 0, 0, 14);
 
         welcomeSubtitle = new TextView(this);
-        welcomeSubtitle.setText(".نیت کنید و کلیک کنید");
+        welcomeSubtitle.setText("نیت کنید، دمی درنگ نمایید و فال خود را بگویید.");
         welcomeSubtitle.setTextSize(16f);
         welcomeSubtitle.setLineSpacing(10f, 1.25f);
         welcomeSubtitle.setGravity(Gravity.CENTER);
@@ -175,7 +178,7 @@ public class MainActivity extends AppCompatActivity {
         welcomeSection.addView(startBtn, fullWidthParams(0));
         welcomeSection.addView(openDivanWelcomeBtn, fullWidthParams(14));
 
-        // صفحه فال
+        // ---------------- صفحه فال ----------------
         falSection = new LinearLayout(this);
         falSection.setOrientation(LinearLayout.VERTICAL);
         falSection.setVisibility(View.GONE);
@@ -249,7 +252,7 @@ public class MainActivity extends AppCompatActivity {
         falSection.addView(rowShare);
         falSection.addView(rowDivan);
 
-        // بخش دیوان حافظ: لیست غزل‌ها بالا و نوار جست‌وجو پایین صفحه
+        // ---------------- بخش دیوان حافظ ----------------
         divanSection = new LinearLayout(this);
         divanSection.setOrientation(LinearLayout.VERTICAL);
         divanSection.setVisibility(View.GONE);
@@ -264,6 +267,26 @@ public class MainActivity extends AppCompatActivity {
         divanListContainer = new LinearLayout(this);
         divanListContainer.setOrientation(LinearLayout.VERTICAL);
 
+        divanSection.addView(divanTitle);
+        divanSection.addView(divanListContainer);
+
+        contentWrapper.addView(welcomeSection);
+        contentWrapper.addView(falSection);
+        contentWrapper.addView(divanSection);
+
+        scrollView.addView(contentWrapper);
+
+        LinearLayout.LayoutParams scrollParams = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f);
+
+        mainColumn.addView(topBar);
+        mainColumn.addView(scrollView, scrollParams);
+
+        // نوار جست‌وجوی ثابت در پایین صفحه (فقط در بخش دیوان)
+        stickySearchBar = new FrameLayout(this);
+        stickySearchBar.setPadding(36, 16, 36, 28);
+        stickySearchBar.setVisibility(View.GONE);
+
         searchInput = new EditText(this);
         searchInput.setHint("جستجو در عنوان یا شماره غزل...");
         searchInput.setTextSize(15f);
@@ -271,19 +294,17 @@ public class MainActivity extends AppCompatActivity {
         searchInput.setSingleLine(true);
         searchInput.setPadding(28, 24, 28, 24);
 
-        divanSection.addView(divanTitle);
-        divanSection.addView(divanListContainer);
-        divanSection.addView(searchInput, fullWidthParams(20));
+        stickySearchBar.addView(searchInput, new FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.WRAP_CONTENT));
 
-        contentWrapper.addView(welcomeSection);
-        contentWrapper.addView(falSection);
-        contentWrapper.addView(divanSection);
+        FrameLayout.LayoutParams stickyParams = new FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM);
 
-        root.addView(topBar);
-        root.addView(contentWrapper, wrapperParams);
+        screenContainer.addView(mainColumn, new FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
+        screenContainer.addView(stickySearchBar, stickyParams);
 
-        scrollView.addView(root);
-        setContentView(scrollView);
+        setContentView(screenContainer);
 
         rebuildDivanList("");
         applyTheme();
@@ -338,7 +359,7 @@ public class MainActivity extends AppCompatActivity {
             public void onTextChanged(CharSequence s, int start, int before, int count) {
                 String query = s != null ? s.toString().trim() : "";
                 rebuildDivanList(query);
-                applyTheme();
+                applyListItemThemes();
             }
 
             @Override
@@ -389,6 +410,7 @@ public class MainActivity extends AppCompatActivity {
         welcomeSection.setVisibility(target == welcomeSection ? View.VISIBLE : View.GONE);
         falSection.setVisibility(target == falSection ? View.VISIBLE : View.GONE);
         divanSection.setVisibility(target == divanSection ? View.VISIBLE : View.GONE);
+        stickySearchBar.setVisibility(target == divanSection ? View.VISIBLE : View.GONE);
         updateTopBarState();
     }
 
@@ -396,12 +418,15 @@ public class MainActivity extends AppCompatActivity {
         if (divanSection.getVisibility() == View.VISIBLE) {
             topSectionLabel.setText("دیوان حافظ");
             backIconBtn.setVisibility(View.VISIBLE);
+            themeIconBtn.setVisibility(View.INVISIBLE);
         } else if (falSection.getVisibility() == View.VISIBLE) {
             topSectionLabel.setText("فال حافظ");
             backIconBtn.setVisibility(View.VISIBLE);
+            themeIconBtn.setVisibility(View.INVISIBLE);
         } else {
             topSectionLabel.setText("نیت و شروع");
             backIconBtn.setVisibility(View.INVISIBLE);
+            themeIconBtn.setVisibility(View.VISIBLE);
         }
     }
 
@@ -490,8 +515,24 @@ public class MainActivity extends AppCompatActivity {
         }
     }
 
+    private void applyListItemThemes() {
+        int cardColor = isDarkMode ? Color.parseColor("#1F1A17") : Color.parseColor("#FFFDF9");
+        int strokeColor = isDarkMode ? Color.parseColor("#3D3229") : Color.parseColor("#D9C8B2");
+        int bodyText = isDarkMode ? Color.parseColor("#EDE3D5") : Color.parseColor("#1E1813");
+
+        for (int i = 0; i < divanListContainer.getChildCount(); i++) {
+            View child = divanListContainer.getChildAt(i);
+            if (child instanceof TextView) {
+                TextView tv = (TextView) child;
+                tv.setTextColor(bodyText);
+                tv.setBackground(createCardDrawable(cardColor, strokeColor));
+            }
+        }
+    }
+
     private void applyTheme() {
         int bgColor = isDarkMode ? Color.parseColor("#14110F") : Color.parseColor("#F5EFE6");
+        int barBgColor = isDarkMode ? Color.parseColor("#191512") : Color.parseColor("#EFE7DC");
         int cardColor = isDarkMode ? Color.parseColor("#1F1A17") : Color.parseColor("#FFFDF9");
         int strokeColor = isDarkMode ? Color.parseColor("#3D3229") : Color.parseColor("#D9C8B2");
         int primaryText = isDarkMode ? Color.parseColor("#F3E9DC") : Color.parseColor("#2A1E14");
@@ -504,7 +545,9 @@ public class MainActivity extends AppCompatActivity {
         int secondaryBtnBg = isDarkMode ? Color.parseColor("#2E2620") : Color.parseColor("#E3D6C3");
         int secondaryBtnText = isDarkMode ? Color.parseColor("#F3E9DC") : Color.parseColor("#2A1E14");
 
-        scrollView.setBackgroundColor(bgColor);
+        screenContainer.setBackgroundColor(bgColor);
+        topBar.setBackgroundColor(barBgColor);
+        stickySearchBar.setBackgroundColor(barBgColor);
 
         topSectionLabel.setTextColor(secondaryText);
         themeIconBtn.setText(isDarkMode ? "☀" : "☾");
@@ -530,14 +573,7 @@ public class MainActivity extends AppCompatActivity {
         searchInput.setHintTextColor(hintColor);
         searchInput.setBackground(createCardDrawable(cardColor, strokeColor));
 
-        for (int i = 0; i < divanListContainer.getChildCount(); i++) {
-            View child = divanListContainer.getChildAt(i);
-            if (child instanceof TextView) {
-                TextView tv = (TextView) child;
-                tv.setTextColor(bodyText);
-                tv.setBackground(createCardDrawable(cardColor, strokeColor));
-            }
-        }
+        applyListItemThemes();
 
         styleButton(startBtn, primaryBtnBg, Color.WHITE);
         styleButton(randomFalBtn, primaryBtnBg, Color.WHITE);
