@@ -38,6 +38,14 @@ public class MainActivity extends AppCompatActivity {
 
     private static final String PREFS_NAME = "falhafez_prefs";
     private static final String KEY_DARK_MODE = "dark_mode";
+    private static final String KEY_LIGHT_PALETTE = "light_btn_palette";
+
+    private static final String[][] LIGHT_PALETTES = {
+            {"قهوه‌ای سنتی", "#6B4423", "#E3D6C3", "#2A1E14"},
+            {"فیروزه‌ای کاشی", "#1F6F78", "#D7ECEE", "#123A3F"},
+            {"زرشکی ایرانی", "#7D2E3B", "#F0DCDF", "#3B131A"},
+            {"سبز زمردی", "#2D6A4F", "#DCEEE5", "#143627"}
+    };
 
     private static class GhazalItem {
         final int index;
@@ -58,18 +66,21 @@ public class MainActivity extends AppCompatActivity {
     private int lastIndex = -1;
     private String currentShareText = "";
     private boolean isDarkMode = false;
+    private int lightPaletteIndex = 0;
     private boolean openedDivanFromWelcome = false;
 
     private FrameLayout screenContainer;
     private LinearLayout topBar;
     private TextView topSectionLabel;
     private TextView themeIconBtn;
+    private TextView settingsIconBtn;
     private TextView backIconBtn;
 
     private ScrollView scrollView;
     private LinearLayout welcomeSection;
     private LinearLayout falSection;
     private LinearLayout divanSection;
+    private LinearLayout settingsSection;
 
     private FrameLayout stickyDivanBar;
     private EditText searchInput;
@@ -93,12 +104,20 @@ public class MainActivity extends AppCompatActivity {
     private TextView divanTitle;
     private LinearLayout divanListContainer;
 
+    private TextView settingsTitle;
+    private TextView settingsHint;
+    private final Button[] paletteButtons = new Button[LIGHT_PALETTES.length];
+
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
 
         SharedPreferences prefs = getSharedPreferences(PREFS_NAME, MODE_PRIVATE);
         isDarkMode = prefs.getBoolean(KEY_DARK_MODE, false);
+        lightPaletteIndex = prefs.getInt(KEY_LIGHT_PALETTE, 0);
+        if (lightPaletteIndex < 0 || lightPaletteIndex >= LIGHT_PALETTES.length) {
+            lightPaletteIndex = 0;
+        }
 
         loadGhazalsFromAssets();
 
@@ -126,10 +145,16 @@ public class MainActivity extends AppCompatActivity {
         LinearLayout.LayoutParams labelParams = new LinearLayout.LayoutParams(
                 0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
 
+        settingsIconBtn = createIconBadge("⚙");
         themeIconBtn = createIconBadge("☾");
+
+        LinearLayout.LayoutParams rightBadgeParams = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        rightBadgeParams.setMargins(10, 0, 0, 0);
 
         topBar.addView(backIconBtn);
         topBar.addView(topSectionLabel, labelParams);
+        topBar.addView(settingsIconBtn, rightBadgeParams);
         topBar.addView(themeIconBtn);
 
         scrollView = new ScrollView(this);
@@ -169,7 +194,7 @@ public class MainActivity extends AppCompatActivity {
         welcomeSection.addView(startBtn, fullWidthParams(0));
         welcomeSection.addView(openDivanWelcomeBtn, fullWidthParams(14));
 
-        // ---------------- صفحه فال (بدون قبلی/بعدی و بدون شمارنده) ----------------
+        // ---------------- صفحه فال ----------------
         falSection = new LinearLayout(this);
         falSection.setOrientation(LinearLayout.VERTICAL);
         falSection.setVisibility(View.GONE);
@@ -245,9 +270,45 @@ public class MainActivity extends AppCompatActivity {
         divanSection.addView(divanTitle);
         divanSection.addView(divanListContainer);
 
+        // ---------------- تنظیمات رنگ دکمه‌ها (فقط لایت مود) ----------------
+        settingsSection = new LinearLayout(this);
+        settingsSection.setOrientation(LinearLayout.VERTICAL);
+        settingsSection.setPadding(40, 48, 40, 48);
+        settingsSection.setVisibility(View.GONE);
+
+        settingsTitle = new TextView(this);
+        settingsTitle.setText("رنگ دکمه‌ها (حالت روز)");
+        settingsTitle.setTextSize(22f);
+        settingsTitle.setTypeface(Typeface.DEFAULT_BOLD);
+        settingsTitle.setGravity(Gravity.CENTER);
+        settingsTitle.setPadding(0, 0, 0, 10);
+
+        settingsHint = new TextView(this);
+        settingsHint.setText("این تنظیم فقط در حالت روز اعمال می‌شود.");
+        settingsHint.setTextSize(14f);
+        settingsHint.setGravity(Gravity.CENTER);
+        settingsHint.setPadding(0, 0, 0, 28);
+
+        settingsSection.addView(settingsTitle);
+        settingsSection.addView(settingsHint);
+
+        for (int i = 0; i < LIGHT_PALETTES.length; i++) {
+            final int idx = i;
+            Button pBtn = createStyledButton(LIGHT_PALETTES[i][0]);
+            pBtn.setOnClickListener(v -> {
+                lightPaletteIndex = idx;
+                prefs.edit().putInt(KEY_LIGHT_PALETTE, lightPaletteIndex).apply();
+                applyTheme();
+                Toast.makeText(this, "رنگ دکمه‌ها تغییر کرد", Toast.LENGTH_SHORT).show();
+            });
+            paletteButtons[i] = pBtn;
+            settingsSection.addView(pBtn, fullWidthParams(i == 0 ? 0 : 12));
+        }
+
         contentWrapper.addView(welcomeSection);
         contentWrapper.addView(falSection);
         contentWrapper.addView(divanSection);
+        contentWrapper.addView(settingsSection);
 
         scrollView.addView(contentWrapper);
 
@@ -305,6 +366,13 @@ public class MainActivity extends AppCompatActivity {
             isDarkMode = !isDarkMode;
             prefs.edit().putBoolean(KEY_DARK_MODE, isDarkMode).apply();
             applyTheme();
+            updateTopBarState();
+        });
+
+        settingsIconBtn.setOnClickListener(v -> {
+            if (isDarkMode) return;
+            showSection(settingsSection);
+            scrollTop();
         });
 
         backIconBtn.setOnClickListener(v -> handleBackNavigation());
@@ -390,7 +458,10 @@ public class MainActivity extends AppCompatActivity {
     }
 
     private void handleBackNavigation() {
-        if (divanSection.getVisibility() == View.VISIBLE) {
+        if (settingsSection.getVisibility() == View.VISIBLE) {
+            showSection(welcomeSection);
+            scrollTop();
+        } else if (divanSection.getVisibility() == View.VISIBLE) {
             showSection(openedDivanFromWelcome ? welcomeSection : falSection);
             scrollTop();
         } else if (falSection.getVisibility() == View.VISIBLE) {
@@ -403,23 +474,32 @@ public class MainActivity extends AppCompatActivity {
         welcomeSection.setVisibility(target == welcomeSection ? View.VISIBLE : View.GONE);
         falSection.setVisibility(target == falSection ? View.VISIBLE : View.GONE);
         divanSection.setVisibility(target == divanSection ? View.VISIBLE : View.GONE);
+        settingsSection.setVisibility(target == settingsSection ? View.VISIBLE : View.GONE);
         stickyDivanBar.setVisibility(target == divanSection ? View.VISIBLE : View.GONE);
         updateTopBarState();
     }
 
     private void updateTopBarState() {
-        if (divanSection.getVisibility() == View.VISIBLE) {
+        if (settingsSection.getVisibility() == View.VISIBLE) {
+            topSectionLabel.setText("تنظیمات رنگ");
+            backIconBtn.setVisibility(View.VISIBLE);
+            settingsIconBtn.setVisibility(View.INVISIBLE);
+            themeIconBtn.setVisibility(View.INVISIBLE);
+        } else if (divanSection.getVisibility() == View.VISIBLE) {
             topSectionLabel.setText("دیوان حافظ");
             backIconBtn.setVisibility(View.VISIBLE);
+            settingsIconBtn.setVisibility(View.INVISIBLE);
             themeIconBtn.setVisibility(View.INVISIBLE);
         } else if (falSection.getVisibility() == View.VISIBLE) {
             topSectionLabel.setText("فال حافظ");
             backIconBtn.setVisibility(View.VISIBLE);
+            settingsIconBtn.setVisibility(View.INVISIBLE);
             themeIconBtn.setVisibility(View.INVISIBLE);
         } else {
             topSectionLabel.setText("نیت و شروع");
             backIconBtn.setVisibility(View.INVISIBLE);
             themeIconBtn.setVisibility(View.VISIBLE);
+            settingsIconBtn.setVisibility(isDarkMode ? View.INVISIBLE : View.VISIBLE);
         }
     }
 
@@ -534,9 +614,20 @@ public class MainActivity extends AppCompatActivity {
         int bodyText = isDarkMode ? Color.parseColor("#EDE3D5") : Color.parseColor("#1E1813");
         int hintColor = isDarkMode ? Color.parseColor("#8E7B68") : Color.parseColor("#8A735C");
 
-        int primaryBtnBg = isDarkMode ? Color.parseColor("#A46A38") : Color.parseColor("#6B4423");
-        int secondaryBtnBg = isDarkMode ? Color.parseColor("#2E2620") : Color.parseColor("#E3D6C3");
-        int secondaryBtnText = isDarkMode ? Color.parseColor("#F3E9DC") : Color.parseColor("#2A1E14");
+        int primaryBtnBg;
+        int secondaryBtnBg;
+        int secondaryBtnText;
+
+        if (isDarkMode) {
+            primaryBtnBg = Color.parseColor("#A46A38");
+            secondaryBtnBg = Color.parseColor("#2E2620");
+            secondaryBtnText = Color.parseColor("#F3E9DC");
+        } else {
+            String[] palette = LIGHT_PALETTES[lightPaletteIndex];
+            primaryBtnBg = Color.parseColor(palette[1]);
+            secondaryBtnBg = Color.parseColor(palette[2]);
+            secondaryBtnText = Color.parseColor(palette[3]);
+        }
 
         screenContainer.setBackgroundColor(bgColor);
         topBar.setBackgroundColor(barBgColor);
@@ -546,6 +637,9 @@ public class MainActivity extends AppCompatActivity {
         themeIconBtn.setText(isDarkMode ? "☀" : "☾");
         themeIconBtn.setTextColor(accentText);
         themeIconBtn.setBackground(createCircleBadgeDrawable(cardColor, strokeColor));
+
+        settingsIconBtn.setTextColor(primaryText);
+        settingsIconBtn.setBackground(createCircleBadgeDrawable(cardColor, strokeColor));
 
         backIconBtn.setTextColor(primaryText);
         backIconBtn.setBackground(createCircleBadgeDrawable(cardColor, strokeColor));
@@ -563,6 +657,17 @@ public class MainActivity extends AppCompatActivity {
         searchInput.setTextColor(primaryText);
         searchInput.setHintTextColor(hintColor);
         searchInput.setBackground(createCardDrawable(cardColor, strokeColor));
+
+        settingsSection.setBackground(createCardDrawable(cardColor, strokeColor));
+        settingsTitle.setTextColor(primaryText);
+        settingsHint.setTextColor(secondaryText);
+
+        for (int i = 0; i < paletteButtons.length; i++) {
+            int pBg = Color.parseColor(LIGHT_PALETTES[i][1]);
+            String label = (i == lightPaletteIndex ? "✓ " : "") + LIGHT_PALETTES[i][0];
+            paletteButtons[i].setText(label);
+            styleButton(paletteButtons[i], pBg, Color.WHITE);
+        }
 
         applyListItemThemes();
 
