@@ -1,4 +1,4 @@
-Package com.example.falhafez;
+package com.example.falhafez;
 
 import android.content.ClipData;
 import android.content.ClipboardManager;
@@ -30,7 +30,10 @@ public class MainActivity extends AppCompatActivity {
 
     private JSONArray ghazals = new JSONArray();
     private final Random random = new Random();
+    private int lastIndex = -1;
     private String currentShareText = "";
+    private String currentInterpretation = "";
+    private boolean interpretationVisible = false;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -87,14 +90,41 @@ public class MainActivity extends AppCompatActivity {
         card.addView(poemTitle);
         card.addView(poemBody);
 
+        // فقط یک باکس تعبیر (بازشدنی با دکمه)
+        GradientDrawable interpBg = new GradientDrawable();
+        interpBg.setColor(Color.parseColor("#EFE5D6"));
+        interpBg.setCornerRadius(24f);
+        interpBg.setStroke(2, Color.parseColor("#C7B296"));
+
+        TextView interpretationView = new TextView(this);
+        interpretationView.setTextSize(16f);
+        interpretationView.setLineSpacing(12f, 1.25f);
+        interpretationView.setTextColor(Color.parseColor("#3B291A"));
+        interpretationView.setGravity(Gravity.CENTER);
+        interpretationView.setBackground(interpBg);
+        interpretationView.setPadding(28, 28, 28, 28);
+        interpretationView.setVisibility(View.GONE);
+
+        LinearLayout interpHolder = new LinearLayout(this);
+        interpHolder.setOrientation(LinearLayout.VERTICAL);
+        interpHolder.setPadding(0, 20, 0, 0);
+        interpHolder.addView(interpretationView);
+
         LinearLayout row1 = new LinearLayout(this);
         row1.setOrientation(LinearLayout.HORIZONTAL);
-        row1.setPadding(0, 28, 0, 12);
+        row1.setPadding(0, 24, 0, 12);
 
         Button nextBtn = createStyledButton("گرفتن فال جدید", "#6B4423", "#FFFFFF");
-        LinearLayout.LayoutParams fullParams = new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-        row1.addView(nextBtn, fullParams);
+        row1.addView(nextBtn, new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
+
+        LinearLayout rowInterp = new LinearLayout(this);
+        rowInterp.setOrientation(LinearLayout.HORIZONTAL);
+        rowInterp.setPadding(0, 0, 0, 12);
+
+        Button interpBtn = createStyledButton("تعبیر فال", "#8C5A2B", "#FFFFFF");
+        rowInterp.addView(interpBtn, new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
 
         LinearLayout row2 = new LinearLayout(this);
         row2.setOrientation(LinearLayout.HORIZONTAL);
@@ -116,15 +146,28 @@ public class MainActivity extends AppCompatActivity {
         root.addView(titleView);
         root.addView(subtitleView);
         root.addView(card);
+        root.addView(interpHolder);
         root.addView(row1);
+        root.addView(rowInterp);
         root.addView(row2);
 
         scrollView.addView(root);
         setContentView(scrollView);
 
-        renderRandomGhazal(poemTitle, poemBody);
+        renderRandomGhazal(poemTitle, poemBody, interpretationView, interpBtn);
 
-        nextBtn.setOnClickListener(v -> renderRandomGhazal(poemTitle, poemBody));
+        nextBtn.setOnClickListener(v ->
+                renderRandomGhazal(poemTitle, poemBody, interpretationView, interpBtn));
+
+        interpBtn.setOnClickListener(v -> {
+            if (currentInterpretation.isEmpty()) {
+                Toast.makeText(this, "تعبیر این غزل ثبت نشده است", Toast.LENGTH_SHORT).show();
+                return;
+            }
+            interpretationVisible = !interpretationVisible;
+            interpretationView.setVisibility(interpretationVisible ? View.VISIBLE : View.GONE);
+            interpBtn.setText(interpretationVisible ? "مخفی کردن تعبیر" : "تعبیر فال");
+        });
 
         copyBtn.setOnClickListener(v -> {
             if (currentShareText.isEmpty()) return;
@@ -190,6 +233,8 @@ public class MainActivity extends AppCompatActivity {
                                 .replace("\r", "\n")
                                 .trim();
                         item.put("text", plain);
+                        String interp = p.optString("Interpretation", p.optString("interpretation", ""));
+                        item.put("interpretation", interp);
                         normalized.put(item);
                     }
                 }
@@ -210,19 +255,43 @@ public class MainActivity extends AppCompatActivity {
         }
     }
 
-    private void renderRandomGhazal(TextView titleView, TextView bodyView) {
+    private void renderRandomGhazal(
+            TextView titleView,
+            TextView bodyView,
+            TextView interpretationView,
+            Button interpBtn
+    ) {
         if (ghazals.length() == 0) {
             titleView.setText("خطا در بارگذاری");
-            bodyView.setText("فایل hafez_full.json در پوشه assets یافت نشد یا ساختار آن معتبر نیست.");
+            bodyView.setText("فایل hafez_full.json یا hafez_ghazals.json در پوشه assets یافت نشد یا ساختار آن معتبر نیست.");
             currentShareText = "";
+            currentInterpretation = "";
+            interpretationVisible = false;
+            interpretationView.setVisibility(View.GONE);
+            interpBtn.setText("تعبیر فال");
             return;
         }
+
         int idx = random.nextInt(ghazals.length());
+        if (ghazals.length() > 1 && idx == lastIndex) {
+            idx = (idx + 1) % ghazals.length();
+        }
+        lastIndex = idx;
+
         JSONObject obj = ghazals.optJSONObject(idx);
         String title = obj != null ? obj.optString("title", "غزل شماره " + (idx + 1)) : "غزل";
         String text = obj != null ? obj.optString("text", "") : "";
+        String interp = obj != null ? obj.optString("interpretation", obj.optString("fal", "")) : "";
+
         titleView.setText(title);
         bodyView.setText(text);
+        currentInterpretation = interp.trim();
+        interpretationView.setText(currentInterpretation);
+
+        interpretationVisible = false;
+        interpretationView.setVisibility(View.GONE);
+        interpBtn.setText("تعبیر فال");
+
         currentShareText = title + "\n\n" + text;
     }
 }
