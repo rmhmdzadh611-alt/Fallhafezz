@@ -32,6 +32,27 @@ public class MainActivity extends AppCompatActivity {
     private final Random random = new Random();
     private int lastIndex = -1;
     private String currentShareText = "";
+    private boolean isDarkMode = false;
+
+    // ویوهایی که با تغییر تم به‌روز می‌شوند
+    private ScrollView scrollView;
+    private LinearLayout welcomeSection;
+    private TextView welcomeTitle;
+    private TextView welcomeSubtitle;
+    private TextView countHint;
+    private Button startBtn;
+    private Button themeWelcomeBtn;
+
+    private TextView titleView;
+    private TextView subtitleView;
+    private LinearLayout card;
+    private TextView poemTitle;
+    private TextView poemBody;
+    private Button nextBtn;
+    private Button copyBtn;
+    private Button shareBtn;
+    private Button themeFalBtn;
+    private Button homeBtn;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -39,8 +60,7 @@ public class MainActivity extends AppCompatActivity {
 
         loadGhazalsFromAssets();
 
-        ScrollView scrollView = new ScrollView(this);
-        scrollView.setBackgroundColor(Color.parseColor("#F5EFE6"));
+        scrollView = new ScrollView(this);
         scrollView.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
         scrollView.setFillViewport(true);
 
@@ -50,91 +70,78 @@ public class MainActivity extends AppCompatActivity {
         root.setPadding(44, 60, 44, 60);
 
         // ---------------- صفحه اول (نیت و شروع) ----------------
-        GradientDrawable welcomeCardBg = new GradientDrawable();
-        welcomeCardBg.setColor(Color.parseColor("#FFFDF9"));
-        welcomeCardBg.setCornerRadius(32f);
-        welcomeCardBg.setStroke(3, Color.parseColor("#D9C8B2"));
-
-        LinearLayout welcomeSection = new LinearLayout(this);
+        welcomeSection = new LinearLayout(this);
         welcomeSection.setOrientation(LinearLayout.VERTICAL);
-        welcomeSection.setBackground(welcomeCardBg);
         welcomeSection.setPadding(40, 52, 40, 52);
         welcomeSection.setGravity(Gravity.CENTER);
 
-        TextView welcomeTitle = new TextView(this);
+        welcomeTitle = new TextView(this);
         welcomeTitle.setText("فال حافظ");
         welcomeTitle.setTextSize(30f);
         welcomeTitle.setTypeface(Typeface.DEFAULT_BOLD);
-        welcomeTitle.setTextColor(Color.parseColor("#2A1E14"));
         welcomeTitle.setGravity(Gravity.CENTER);
         welcomeTitle.setPadding(0, 0, 0, 14);
 
-        TextView welcomeSubtitle = new TextView(this);
-        welcomeSubtitle.setText(".نیت کنید و کلیک کنید");
+        welcomeSubtitle = new TextView(this);
+        welcomeSubtitle.setText("نیت کنید، دمی درنگ نمایید و فال خود را بگویید.");
         welcomeSubtitle.setTextSize(16f);
         welcomeSubtitle.setLineSpacing(10f, 1.25f);
-        welcomeSubtitle.setTextColor(Color.parseColor("#6E5A47"));
         welcomeSubtitle.setGravity(Gravity.CENTER);
         welcomeSubtitle.setTextDirection(View.TEXT_DIRECTION_RTL);
         welcomeSubtitle.setPadding(0, 0, 0, 12);
 
-        TextView countHint = new TextView(this);
+        countHint = new TextView(this);
         countHint.setText("تعداد غزل‌های موجود: " + ghazals.length());
         countHint.setTextSize(13f);
-        countHint.setTextColor(Color.parseColor("#8A735C"));
         countHint.setGravity(Gravity.CENTER);
         countHint.setPadding(0, 0, 0, 32);
 
-        Button startBtn = createStyledButton("شروع و گرفتن فال", "#6B4423", "#FFFFFF");
+        startBtn = createStyledButton("شروع و گرفتن فال");
+        themeWelcomeBtn = createStyledButton("حالت شب");
+
+        LinearLayout.LayoutParams welcomeThemeParams = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        welcomeThemeParams.setMargins(0, 14, 0, 0);
 
         welcomeSection.addView(welcomeTitle);
         welcomeSection.addView(welcomeSubtitle);
         welcomeSection.addView(countHint);
         welcomeSection.addView(startBtn, new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
+        welcomeSection.addView(themeWelcomeBtn, welcomeThemeParams);
 
         // ---------------- صفحه فال (شعر و دکمه‌ها) ----------------
         LinearLayout falSection = new LinearLayout(this);
         falSection.setOrientation(LinearLayout.VERTICAL);
         falSection.setVisibility(View.GONE);
 
-        TextView titleView = new TextView(this);
+        titleView = new TextView(this);
         titleView.setText("دیوان و فال حافظ");
         titleView.setTextSize(26f);
         titleView.setTypeface(Typeface.DEFAULT_BOLD);
-        titleView.setTextColor(Color.parseColor("#2A1E14"));
         titleView.setGravity(Gravity.CENTER);
         titleView.setPadding(0, 0, 0, 10);
 
-        TextView subtitleView = new TextView(this);
+        subtitleView = new TextView(this);
         subtitleView.setText("تعداد غزل‌های موجود: " + ghazals.length());
         subtitleView.setTextSize(14f);
-        subtitleView.setTextColor(Color.parseColor("#6E5A47"));
         subtitleView.setGravity(Gravity.CENTER);
         subtitleView.setPadding(0, 0, 0, 28);
 
-        GradientDrawable cardBg = new GradientDrawable();
-        cardBg.setColor(Color.parseColor("#FFFDF9"));
-        cardBg.setCornerRadius(32f);
-        cardBg.setStroke(3, Color.parseColor("#D9C8B2"));
-
-        LinearLayout card = new LinearLayout(this);
+        card = new LinearLayout(this);
         card.setOrientation(LinearLayout.VERTICAL);
-        card.setBackground(cardBg);
         card.setPadding(36, 40, 36, 40);
 
-        TextView poemTitle = new TextView(this);
+        poemTitle = new TextView(this);
         poemTitle.setTextSize(18f);
         poemTitle.setTypeface(Typeface.DEFAULT_BOLD);
-        poemTitle.setTextColor(Color.parseColor("#7A4922"));
         poemTitle.setGravity(Gravity.CENTER);
         poemTitle.setTextDirection(View.TEXT_DIRECTION_RTL);
         poemTitle.setPadding(0, 0, 0, 24);
 
-        TextView poemBody = new TextView(this);
+        poemBody = new TextView(this);
         poemBody.setTextSize(19f);
         poemBody.setLineSpacing(18f, 1.3f);
-        poemBody.setTextColor(Color.parseColor("#1E1813"));
         poemBody.setGravity(Gravity.CENTER);
         poemBody.setTextDirection(View.TEXT_DIRECTION_RTL);
 
@@ -145,15 +152,15 @@ public class MainActivity extends AppCompatActivity {
         row1.setOrientation(LinearLayout.HORIZONTAL);
         row1.setPadding(0, 28, 0, 12);
 
-        Button nextBtn = createStyledButton("گرفتن فال جدید", "#6B4423", "#FFFFFF");
+        nextBtn = createStyledButton("گرفتن فال جدید");
         row1.addView(nextBtn, new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
 
         LinearLayout row2 = new LinearLayout(this);
         row2.setOrientation(LinearLayout.HORIZONTAL);
 
-        Button copyBtn = createStyledButton("کپی غزل", "#E3D6C3", "#2A1E14");
-        Button shareBtn = createStyledButton("اشتراک‌گذاری", "#D3C0A5", "#2A1E14");
+        copyBtn = createStyledButton("کپی غزل");
+        shareBtn = createStyledButton("اشتراک‌گذاری");
 
         LinearLayout.LayoutParams halfLeft = new LinearLayout.LayoutParams(
                 0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
@@ -170,9 +177,18 @@ public class MainActivity extends AppCompatActivity {
         row3.setOrientation(LinearLayout.HORIZONTAL);
         row3.setPadding(0, 12, 0, 0);
 
-        Button homeBtn = createStyledButton("بازگشت به صفحه اول", "#EFE6D8", "#4A3525");
-        row3.addView(homeBtn, new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
+        themeFalBtn = createStyledButton("حالت شب");
+        LinearLayout.LayoutParams row3Left = new LinearLayout.LayoutParams(
+                0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
+        row3Left.setMargins(0, 0, 10, 0);
+
+        homeBtn = createStyledButton("بازگشت به صفحه اول");
+        LinearLayout.LayoutParams row3Right = new LinearLayout.LayoutParams(
+                0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
+        row3Right.setMargins(10, 0, 0, 0);
+
+        row3.addView(themeFalBtn, row3Left);
+        row3.addView(homeBtn, row3Right);
 
         falSection.addView(titleView);
         falSection.addView(subtitleView);
@@ -187,15 +203,24 @@ public class MainActivity extends AppCompatActivity {
         scrollView.addView(root);
         setContentView(scrollView);
 
+        applyTheme();
+
+        View.OnClickListener toggleTheme = v -> {
+            isDarkMode = !isDarkMode;
+            applyTheme();
+        };
+        themeWelcomeBtn.setOnClickListener(toggleTheme);
+        themeFalBtn.setOnClickListener(toggleTheme);
+
         startBtn.setOnClickListener(v -> {
             welcomeSection.setVisibility(View.GONE);
             falSection.setVisibility(View.VISIBLE);
-            renderRandomGhazal(poemTitle, poemBody);
+            renderRandomGhazal();
             scrollView.post(() -> scrollView.fullScroll(View.FOCUS_UP));
         });
 
         nextBtn.setOnClickListener(v -> {
-            renderRandomGhazal(poemTitle, poemBody);
+            renderRandomGhazal();
             scrollView.post(() -> scrollView.fullScroll(View.FOCUS_UP));
         });
 
@@ -223,20 +248,71 @@ public class MainActivity extends AppCompatActivity {
         });
     }
 
-    private Button createStyledButton(String text, String bgHex, String textHex) {
+    private void applyTheme() {
+        int bgColor = isDarkMode ? Color.parseColor("#14110F") : Color.parseColor("#F5EFE6");
+        int cardColor = isDarkMode ? Color.parseColor("#1F1A17") : Color.parseColor("#FFFDF9");
+        int strokeColor = isDarkMode ? Color.parseColor("#3D3229") : Color.parseColor("#D9C8B2");
+        int primaryText = isDarkMode ? Color.parseColor("#F3E9DC") : Color.parseColor("#2A1E14");
+        int secondaryText = isDarkMode ? Color.parseColor("#B8A592") : Color.parseColor("#6E5A47");
+        int accentText = isDarkMode ? Color.parseColor("#E3A869") : Color.parseColor("#7A4922");
+        int bodyText = isDarkMode ? Color.parseColor("#EDE3D5") : Color.parseColor("#1E1813");
+
+        int primaryBtnBg = isDarkMode ? Color.parseColor("#A46A38") : Color.parseColor("#6B4423");
+        int secondaryBtnBg = isDarkMode ? Color.parseColor("#2E2620") : Color.parseColor("#E3D6C3");
+        int secondaryBtnText = isDarkMode ? Color.parseColor("#F3E9DC") : Color.parseColor("#2A1E14");
+        int softBtnBg = isDarkMode ? Color.parseColor("#26201B") : Color.parseColor("#EFE6D8");
+        int softBtnText = isDarkMode ? Color.parseColor("#DFCBB4") : Color.parseColor("#4A3525");
+
+        scrollView.setBackgroundColor(bgColor);
+
+        welcomeSection.setBackground(createCardDrawable(cardColor, strokeColor));
+        welcomeTitle.setTextColor(primaryText);
+        welcomeSubtitle.setTextColor(secondaryText);
+        countHint.setTextColor(secondaryText);
+
+        titleView.setTextColor(primaryText);
+        subtitleView.setTextColor(secondaryText);
+        card.setBackground(createCardDrawable(cardColor, strokeColor));
+        poemTitle.setTextColor(accentText);
+        poemBody.setTextColor(bodyText);
+
+        styleButton(startBtn, primaryBtnBg, Color.WHITE);
+        styleButton(nextBtn, primaryBtnBg, Color.WHITE);
+        styleButton(copyBtn, secondaryBtnBg, secondaryBtnText);
+        styleButton(shareBtn, secondaryBtnBg, secondaryBtnText);
+        styleButton(homeBtn, softBtnBg, softBtnText);
+
+        String themeLabel = isDarkMode ? "حالت روز" : "حالت شب";
+        themeWelcomeBtn.setText(themeLabel);
+        themeFalBtn.setText(themeLabel);
+        styleButton(themeWelcomeBtn, softBtnBg, softBtnText);
+        styleButton(themeFalBtn, softBtnBg, softBtnText);
+    }
+
+    private GradientDrawable createCardDrawable(int bgColor, int strokeColor) {
+        GradientDrawable drawable = new GradientDrawable();
+        drawable.setColor(bgColor);
+        drawable.setCornerRadius(32f);
+        drawable.setStroke(3, strokeColor);
+        return drawable;
+    }
+
+    private Button createStyledButton(String text) {
         Button btn = new Button(this);
         btn.setText(text);
         btn.setTextSize(15f);
         btn.setTypeface(Typeface.DEFAULT_BOLD);
-        btn.setTextColor(Color.parseColor(textHex));
         btn.setAllCaps(false);
         btn.setPadding(24, 28, 24, 28);
+        return btn;
+    }
 
+    private void styleButton(Button btn, int bgColor, int textColor) {
+        btn.setTextColor(textColor);
         GradientDrawable bg = new GradientDrawable();
-        bg.setColor(Color.parseColor(bgHex));
+        bg.setColor(bgColor);
         bg.setCornerRadius(24f);
         btn.setBackground(bg);
-        return btn;
     }
 
     private void loadGhazalsFromAssets() {
@@ -290,10 +366,10 @@ public class MainActivity extends AppCompatActivity {
         }
     }
 
-    private void renderRandomGhazal(TextView titleView, TextView bodyView) {
+    private void renderRandomGhazal() {
         if (ghazals.length() == 0) {
-            titleView.setText("خطا در بارگذاری");
-            bodyView.setText("فایل hafez_full.json یا hafez_ghazals.json در پوشه assets یافت نشد یا ساختار آن معتبر نیست.");
+            poemTitle.setText("خطا در بارگذاری");
+            poemBody.setText("فایل hafez_full.json یا hafez_ghazals.json در پوشه assets یافت نشد یا ساختار آن معتبر نیست.");
             currentShareText = "";
             return;
         }
@@ -307,8 +383,8 @@ public class MainActivity extends AppCompatActivity {
         JSONObject obj = ghazals.optJSONObject(idx);
         String title = obj != null ? obj.optString("title", "غزل شماره " + (idx + 1)) : "غزل";
         String text = obj != null ? obj.optString("text", "") : "";
-        titleView.setText(title);
-        bodyView.setText(text);
+        poemTitle.setText(title);
+        poemBody.setText(text);
         currentShareText = title + "\n\n" + text;
     }
 }
