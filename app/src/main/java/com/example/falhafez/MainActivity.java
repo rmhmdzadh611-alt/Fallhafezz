@@ -1,4 +1,4 @@
-package com.example.falhafez;
+Package com.example.falhafez;
 
 import android.content.ClipData;
 import android.content.ClipboardManager;
@@ -30,10 +30,7 @@ public class MainActivity extends AppCompatActivity {
 
     private JSONArray ghazals = new JSONArray();
     private final Random random = new Random();
-    private int lastIndex = -1;
     private String currentShareText = "";
-    private String currentInterpretation = "";
-    private boolean interpretationVisible = false;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -90,62 +87,14 @@ public class MainActivity extends AppCompatActivity {
         card.addView(poemTitle);
         card.addView(poemBody);
 
-        // تعبیر اول: بازشدنی با دکمه
-        GradientDrawable interpBg = new GradientDrawable();
-        interpBg.setColor(Color.parseColor("#EFE5D6"));
-        interpBg.setCornerRadius(24f);
-        interpBg.setStroke(2, Color.parseColor("#C7B296"));
-
-        TextView interpretationView = new TextView(this);
-        interpretationView.setTextSize(16f);
-        interpretationView.setLineSpacing(12f, 1.25f);
-        interpretationView.setTextColor(Color.parseColor("#3B291A"));
-        interpretationView.setGravity(Gravity.CENTER);
-        interpretationView.setBackground(interpBg);
-        interpretationView.setPadding(28, 28, 28, 28);
-        interpretationView.setVisibility(View.GONE);
-
-        // تعبیر دوم: همیشه باز
-        GradientDrawable fixedBg = new GradientDrawable();
-        fixedBg.setColor(Color.parseColor("#FAF5EC"));
-        fixedBg.setCornerRadius(24f);
-        fixedBg.setStroke(2, Color.parseColor("#D9C8B2"));
-
-        TextView fixedInterpretationView = new TextView(this);
-        fixedInterpretationView.setText("تعبیر کوتاه / راهنمای نیت: با آرامش تصمیم بگیرید.");
-        fixedInterpretationView.setTextSize(14f);
-        fixedInterpretationView.setLineSpacing(10f, 1.2f);
-        fixedInterpretationView.setTextColor(Color.parseColor("#5A4633"));
-        fixedInterpretationView.setGravity(Gravity.CENTER);
-        fixedInterpretationView.setBackground(fixedBg);
-        fixedInterpretationView.setPadding(24, 20, 24, 20);
-
-        LinearLayout interpHolder = new LinearLayout(this);
-        interpHolder.setOrientation(LinearLayout.VERTICAL);
-        interpHolder.setPadding(0, 20, 0, 0);
-
-        LinearLayout.LayoutParams fixedParams = new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-        fixedParams.setMargins(0, 14, 0, 0);
-
-        interpHolder.addView(interpretationView);
-        interpHolder.addView(fixedInterpretationView, fixedParams);
-
         LinearLayout row1 = new LinearLayout(this);
         row1.setOrientation(LinearLayout.HORIZONTAL);
-        row1.setPadding(0, 24, 0, 12);
+        row1.setPadding(0, 28, 0, 12);
 
         Button nextBtn = createStyledButton("گرفتن فال جدید", "#6B4423", "#FFFFFF");
-        row1.addView(nextBtn, new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
-
-        LinearLayout rowInterp = new LinearLayout(this);
-        rowInterp.setOrientation(LinearLayout.HORIZONTAL);
-        rowInterp.setPadding(0, 0, 0, 12);
-
-        Button interpBtn = createStyledButton("تعبیر فال", "#8C5A2B", "#FFFFFF");
-        rowInterp.addView(interpBtn, new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
+        LinearLayout.LayoutParams fullParams = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        row1.addView(nextBtn, fullParams);
 
         LinearLayout row2 = new LinearLayout(this);
         row2.setOrientation(LinearLayout.HORIZONTAL);
@@ -167,28 +116,15 @@ public class MainActivity extends AppCompatActivity {
         root.addView(titleView);
         root.addView(subtitleView);
         root.addView(card);
-        root.addView(interpHolder);
         root.addView(row1);
-        root.addView(rowInterp);
         root.addView(row2);
 
         scrollView.addView(root);
         setContentView(scrollView);
 
-        renderRandomGhazal(poemTitle, poemBody, interpretationView, fixedInterpretationView, interpBtn);
+        renderRandomGhazal(poemTitle, poemBody);
 
-        nextBtn.setOnClickListener(v ->
-                renderRandomGhazal(poemTitle, poemBody, interpretationView, fixedInterpretationView, interpBtn));
-
-        interpBtn.setOnClickListener(v -> {
-            if (currentInterpretation.isEmpty()) {
-                Toast.makeText(this, "تعبیر این غزل ثبت نشده است", Toast.LENGTH_SHORT).show();
-                return;
-            }
-            interpretationVisible = !interpretationVisible;
-            interpretationView.setVisibility(interpretationVisible ? View.VISIBLE : View.GONE);
-            interpBtn.setText(interpretationVisible ? "مخفی کردن تعبیر" : "تعبیر فال");
-        });
+        nextBtn.setOnClickListener(v -> renderRandomGhazal(poemTitle, poemBody));
 
         copyBtn.setOnClickListener(v -> {
             if (currentShareText.isEmpty()) return;
@@ -254,10 +190,6 @@ public class MainActivity extends AppCompatActivity {
                                 .replace("\r", "\n")
                                 .trim();
                         item.put("text", plain);
-                        String interp = p.optString("Interpretation", p.optString("interpretation", ""));
-                        item.put("interpretation", interp);
-                        String summary = p.optString("Summary", p.optString("summary", p.optString("note", "")));
-                        item.put("summary", summary);
                         normalized.put(item);
                     }
                 }
@@ -278,57 +210,19 @@ public class MainActivity extends AppCompatActivity {
         }
     }
 
-    private void renderRandomGhazal(
-            TextView titleView,
-            TextView bodyView,
-            TextView interpretationView,
-            TextView fixedInterpretationView,
-            Button interpBtn
-    ) {
+    private void renderRandomGhazal(TextView titleView, TextView bodyView) {
         if (ghazals.length() == 0) {
             titleView.setText("خطا در بارگذاری");
-            bodyView.setText("فایل hafez_full.json یا hafez_ghazals.json در پوشه assets یافت نشد یا ساختار آن معتبر نیست.");
+            bodyView.setText("فایل hafez_full.json در پوشه assets یافت نشد یا ساختار آن معتبر نیست.");
             currentShareText = "";
-            currentInterpretation = "";
-            interpretationVisible = false;
-            interpretationView.setVisibility(View.GONE);
-            fixedInterpretationView.setText("راهنمای نیت: فایل غزل‌ها را در پوشه assets بررسی کنید.");
-            interpBtn.setText("تعبیر فال");
             return;
         }
-
         int idx = random.nextInt(ghazals.length());
-        if (ghazals.length() > 1 && idx == lastIndex) {
-            idx = (idx + 1) % ghazals.length();
-        }
-        lastIndex = idx;
-
         JSONObject obj = ghazals.optJSONObject(idx);
         String title = obj != null ? obj.optString("title", "غزل شماره " + (idx + 1)) : "غزل";
         String text = obj != null ? obj.optString("text", "") : "";
-        String interp = "";
-        String summary = "";
-        if (obj != null) {
-            interp = obj.optString("interpretation", obj.optString("fal", ""));
-            summary = obj.optString("summary", obj.optString("note", ""));
-        }
-
         titleView.setText(title);
         bodyView.setText(text);
-
-        currentInterpretation = interp.trim();
-        interpretationView.setText(currentInterpretation);
-
-        String fixedText = summary.trim();
-        if (fixedText.isEmpty()) {
-            fixedText = "تعبیر کوتاه / راهنمای نیت: با آرامش تصمیم بگیرید.";
-        }
-        fixedInterpretationView.setText(fixedText);
-
-        interpretationVisible = false;
-        interpretationView.setVisibility(View.GONE);
-        interpBtn.setText("تعبیر فال");
-
         currentShareText = title + "\n\n" + text;
     }
 }
