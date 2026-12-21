@@ -87,6 +87,10 @@ public class MainActivity extends AppCompatActivity {
         poemBody.setTextColor(Color.parseColor("#1E1813"));
         poemBody.setGravity(Gravity.CENTER);
 
+        card.addView(poemTitle);
+        card.addView(poemBody);
+
+        // تعبیر اول: بازشدنی با دکمه
         GradientDrawable interpBg = new GradientDrawable();
         interpBg.setColor(Color.parseColor("#EFE5D6"));
         interpBg.setCornerRadius(24f);
@@ -101,22 +105,39 @@ public class MainActivity extends AppCompatActivity {
         interpretationView.setPadding(28, 28, 28, 28);
         interpretationView.setVisibility(View.GONE);
 
-        card.addView(poemTitle);
-        card.addView(poemBody);
+        // تعبیر دوم: همیشه باز
+        GradientDrawable fixedBg = new GradientDrawable();
+        fixedBg.setColor(Color.parseColor("#FAF5EC"));
+        fixedBg.setCornerRadius(24f);
+        fixedBg.setStroke(2, Color.parseColor("#D9C8B2"));
+
+        TextView fixedInterpretationView = new TextView(this);
+        fixedInterpretationView.setText("تعبیر کوتاه / راهنمای نیت: با آرامش تصمیم بگیرید.");
+        fixedInterpretationView.setTextSize(14f);
+        fixedInterpretationView.setLineSpacing(10f, 1.2f);
+        fixedInterpretationView.setTextColor(Color.parseColor("#5A4633"));
+        fixedInterpretationView.setGravity(Gravity.CENTER);
+        fixedInterpretationView.setBackground(fixedBg);
+        fixedInterpretationView.setPadding(24, 20, 24, 20);
 
         LinearLayout interpHolder = new LinearLayout(this);
         interpHolder.setOrientation(LinearLayout.VERTICAL);
         interpHolder.setPadding(0, 20, 0, 0);
+
+        LinearLayout.LayoutParams fixedParams = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        fixedParams.setMargins(0, 14, 0, 0);
+
         interpHolder.addView(interpretationView);
+        interpHolder.addView(fixedInterpretationView, fixedParams);
 
         LinearLayout row1 = new LinearLayout(this);
         row1.setOrientation(LinearLayout.HORIZONTAL);
         row1.setPadding(0, 24, 0, 12);
 
         Button nextBtn = createStyledButton("گرفتن فال جدید", "#6B4423", "#FFFFFF");
-        LinearLayout.LayoutParams fullParams = new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-        row1.addView(nextBtn, fullParams);
+        row1.addView(nextBtn, new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
 
         LinearLayout rowInterp = new LinearLayout(this);
         rowInterp.setOrientation(LinearLayout.HORIZONTAL);
@@ -154,10 +175,10 @@ public class MainActivity extends AppCompatActivity {
         scrollView.addView(root);
         setContentView(scrollView);
 
-        renderRandomGhazal(poemTitle, poemBody, interpretationView, interpBtn);
+        renderRandomGhazal(poemTitle, poemBody, interpretationView, fixedInterpretationView, interpBtn);
 
         nextBtn.setOnClickListener(v ->
-                renderRandomGhazal(poemTitle, poemBody, interpretationView, interpBtn));
+                renderRandomGhazal(poemTitle, poemBody, interpretationView, fixedInterpretationView, interpBtn));
 
         interpBtn.setOnClickListener(v -> {
             if (currentInterpretation.isEmpty()) {
@@ -235,6 +256,8 @@ public class MainActivity extends AppCompatActivity {
                         item.put("text", plain);
                         String interp = p.optString("Interpretation", p.optString("interpretation", ""));
                         item.put("interpretation", interp);
+                        String summary = p.optString("Summary", p.optString("summary", p.optString("note", "")));
+                        item.put("summary", summary);
                         normalized.put(item);
                     }
                 }
@@ -259,6 +282,7 @@ public class MainActivity extends AppCompatActivity {
             TextView titleView,
             TextView bodyView,
             TextView interpretationView,
+            TextView fixedInterpretationView,
             Button interpBtn
     ) {
         if (ghazals.length() == 0) {
@@ -268,6 +292,7 @@ public class MainActivity extends AppCompatActivity {
             currentInterpretation = "";
             interpretationVisible = false;
             interpretationView.setVisibility(View.GONE);
+            fixedInterpretationView.setText("راهنمای نیت: فایل غزل‌ها را در پوشه assets بررسی کنید.");
             interpBtn.setText("تعبیر فال");
             return;
         }
@@ -282,14 +307,23 @@ public class MainActivity extends AppCompatActivity {
         String title = obj != null ? obj.optString("title", "غزل شماره " + (idx + 1)) : "غزل";
         String text = obj != null ? obj.optString("text", "") : "";
         String interp = "";
+        String summary = "";
         if (obj != null) {
             interp = obj.optString("interpretation", obj.optString("fal", ""));
+            summary = obj.optString("summary", obj.optString("note", ""));
         }
 
         titleView.setText(title);
         bodyView.setText(text);
+
         currentInterpretation = interp.trim();
         interpretationView.setText(currentInterpretation);
+
+        String fixedText = summary.trim();
+        if (fixedText.isEmpty()) {
+            fixedText = "تعبیر کوتاه / راهنمای نیت: با آرامش تصمیم بگیرید.";
+        }
+        fixedInterpretationView.setText(fixedText);
 
         interpretationVisible = false;
         interpretationView.setVisibility(View.GONE);
