@@ -71,22 +71,20 @@ public class MainActivity extends AppCompatActivity {
     private LinearLayout falSection;
     private LinearLayout divanSection;
 
-    private FrameLayout stickySearchBar;
+    private FrameLayout stickyDivanBar;
     private EditText searchInput;
+    private Button divanPrevBtn;
+    private Button divanNextBtn;
 
     private TextView welcomeTitle;
     private TextView welcomeSubtitle;
-    private TextView countHint;
     private Button startBtn;
     private Button openDivanWelcomeBtn;
 
     private TextView titleView;
-    private TextView subtitleView;
     private LinearLayout card;
     private TextView poemTitle;
     private TextView poemBody;
-    private Button prevBtn;
-    private Button nextBtn;
     private Button randomFalBtn;
     private Button copyBtn;
     private Button shareBtn;
@@ -110,7 +108,7 @@ public class MainActivity extends AppCompatActivity {
         LinearLayout mainColumn = new LinearLayout(this);
         mainColumn.setOrientation(LinearLayout.VERTICAL);
 
-        // نوار بالای ثابت (همراه با اسکرول بالا و پایین می‌ماند)
+        // نوار بالای ثابت
         topBar = new LinearLayout(this);
         topBar.setOrientation(LinearLayout.HORIZONTAL);
         topBar.setGravity(Gravity.CENTER_VERTICAL);
@@ -140,7 +138,7 @@ public class MainActivity extends AppCompatActivity {
         LinearLayout contentWrapper = new LinearLayout(this);
         contentWrapper.setOrientation(LinearLayout.VERTICAL);
         contentWrapper.setGravity(Gravity.CENTER_VERTICAL);
-        contentWrapper.setPadding(44, 24, 44, 170);
+        contentWrapper.setPadding(44, 24, 44, 240);
 
         // ---------------- صفحه اول (نیت و شروع) ----------------
         welcomeSection = new LinearLayout(this);
@@ -156,29 +154,22 @@ public class MainActivity extends AppCompatActivity {
         welcomeTitle.setPadding(0, 0, 0, 14);
 
         welcomeSubtitle = new TextView(this);
-        welcomeSubtitle.setText(".نیت کنید و کلیک کنید");
+        welcomeSubtitle.setText("نیت کنید و کلیک کنید");
         welcomeSubtitle.setTextSize(16f);
         welcomeSubtitle.setLineSpacing(10f, 1.25f);
         welcomeSubtitle.setGravity(Gravity.CENTER);
         welcomeSubtitle.setTextDirection(View.TEXT_DIRECTION_RTL);
-        welcomeSubtitle.setPadding(0, 0, 0, 12);
-
-        countHint = new TextView(this);
-        countHint.setText("تعداد غزل‌های موجود: " + ghazals.size());
-        countHint.setTextSize(13f);
-        countHint.setGravity(Gravity.CENTER);
-        countHint.setPadding(0, 0, 0, 32);
+        welcomeSubtitle.setPadding(0, 0, 0, 32);
 
         startBtn = createStyledButton("شروع و گرفتن فال");
         openDivanWelcomeBtn = createStyledButton("دیوان حافظ (لیست غزل‌ها)");
 
         welcomeSection.addView(welcomeTitle);
         welcomeSection.addView(welcomeSubtitle);
-        welcomeSection.addView(countHint);
         welcomeSection.addView(startBtn, fullWidthParams(0));
         welcomeSection.addView(openDivanWelcomeBtn, fullWidthParams(14));
 
-        // ---------------- صفحه فال ----------------
+        // ---------------- صفحه فال (بدون قبلی/بعدی و بدون شمارنده) ----------------
         falSection = new LinearLayout(this);
         falSection.setOrientation(LinearLayout.VERTICAL);
         falSection.setVisibility(View.GONE);
@@ -188,13 +179,7 @@ public class MainActivity extends AppCompatActivity {
         titleView.setTextSize(26f);
         titleView.setTypeface(Typeface.DEFAULT_BOLD);
         titleView.setGravity(Gravity.CENTER);
-        titleView.setPadding(0, 0, 0, 10);
-
-        subtitleView = new TextView(this);
-        subtitleView.setText("تعداد غزل‌های موجود: " + ghazals.size());
-        subtitleView.setTextSize(14f);
-        subtitleView.setGravity(Gravity.CENTER);
-        subtitleView.setPadding(0, 0, 0, 28);
+        titleView.setPadding(0, 0, 0, 28);
 
         card = new LinearLayout(this);
         card.setOrientation(LinearLayout.VERTICAL);
@@ -216,22 +201,14 @@ public class MainActivity extends AppCompatActivity {
         card.addView(poemTitle);
         card.addView(poemBody);
 
-        prevBtn = createStyledButton("غزل قبلی");
-        nextBtn = createStyledButton("غزل بعدی");
         randomFalBtn = createStyledButton("گرفتن فال جدید");
         copyBtn = createStyledButton("کپی غزل");
         shareBtn = createStyledButton("اشتراک‌گذاری");
         openDivanFalBtn = createStyledButton("دیوان حافظ");
 
-        LinearLayout rowNav = new LinearLayout(this);
-        rowNav.setOrientation(LinearLayout.HORIZONTAL);
-        rowNav.setPadding(0, 28, 0, 12);
-        rowNav.addView(prevBtn, halfParams(0, 0, 10, 0));
-        rowNav.addView(nextBtn, halfParams(0, 10, 0, 0));
-
         LinearLayout rowFal = new LinearLayout(this);
         rowFal.setOrientation(LinearLayout.HORIZONTAL);
-        rowFal.setPadding(0, 0, 0, 12);
+        rowFal.setPadding(0, 28, 0, 12);
         rowFal.addView(randomFalBtn, fullWidthParams(0));
 
         LinearLayout rowShare = new LinearLayout(this);
@@ -245,9 +222,7 @@ public class MainActivity extends AppCompatActivity {
         rowDivan.addView(openDivanFalBtn, fullWidthParams(0));
 
         falSection.addView(titleView);
-        falSection.addView(subtitleView);
         falSection.addView(card);
-        falSection.addView(rowNav);
         falSection.addView(rowFal);
         falSection.addView(rowShare);
         falSection.addView(rowDivan);
@@ -258,7 +233,7 @@ public class MainActivity extends AppCompatActivity {
         divanSection.setVisibility(View.GONE);
 
         divanTitle = new TextView(this);
-        divanTitle.setText("دیوان حافظ (" + ghazals.size() + " غزل)");
+        divanTitle.setText("دیوان حافظ");
         divanTitle.setTextSize(24f);
         divanTitle.setTypeface(Typeface.DEFAULT_BOLD);
         divanTitle.setGravity(Gravity.CENTER);
@@ -282,19 +257,35 @@ public class MainActivity extends AppCompatActivity {
         mainColumn.addView(topBar);
         mainColumn.addView(scrollView, scrollParams);
 
-        // نوار جست‌وجوی ثابت در پایین صفحه (فقط در بخش دیوان)
-        stickySearchBar = new FrameLayout(this);
-        stickySearchBar.setPadding(36, 16, 36, 28);
-        stickySearchBar.setVisibility(View.GONE);
+        // نوار ثابت پایین دیوان: جست‌وجو + غزل قبلی/بعدی
+        stickyDivanBar = new FrameLayout(this);
+        stickyDivanBar.setPadding(36, 16, 36, 28);
+        stickyDivanBar.setVisibility(View.GONE);
+
+        LinearLayout divanBottomColumn = new LinearLayout(this);
+        divanBottomColumn.setOrientation(LinearLayout.VERTICAL);
 
         searchInput = new EditText(this);
         searchInput.setHint("جستجو در عنوان یا شماره غزل...");
         searchInput.setTextSize(15f);
         searchInput.setTextDirection(View.TEXT_DIRECTION_RTL);
         searchInput.setSingleLine(true);
-        searchInput.setPadding(28, 24, 28, 24);
+        searchInput.setPadding(28, 22, 28, 22);
 
-        stickySearchBar.addView(searchInput, new FrameLayout.LayoutParams(
+        LinearLayout divanNavRow = new LinearLayout(this);
+        divanNavRow.setOrientation(LinearLayout.HORIZONTAL);
+        divanNavRow.setPadding(0, 12, 0, 0);
+
+        divanPrevBtn = createStyledButton("غزل قبلی");
+        divanNextBtn = createStyledButton("غزل بعدی");
+
+        divanNavRow.addView(divanPrevBtn, halfParams(0, 0, 10, 0));
+        divanNavRow.addView(divanNextBtn, halfParams(0, 10, 0, 0));
+
+        divanBottomColumn.addView(searchInput, fullWidthParams(0));
+        divanBottomColumn.addView(divanNavRow, fullWidthParams(0));
+
+        stickyDivanBar.addView(divanBottomColumn, new FrameLayout.LayoutParams(
                 FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.WRAP_CONTENT));
 
         FrameLayout.LayoutParams stickyParams = new FrameLayout.LayoutParams(
@@ -302,7 +293,7 @@ public class MainActivity extends AppCompatActivity {
 
         screenContainer.addView(mainColumn, new FrameLayout.LayoutParams(
                 FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
-        screenContainer.addView(stickySearchBar, stickyParams);
+        screenContainer.addView(stickyDivanBar, stickyParams);
 
         setContentView(screenContainer);
 
@@ -336,13 +327,15 @@ public class MainActivity extends AppCompatActivity {
             scrollTop();
         });
 
-        prevBtn.setOnClickListener(v -> {
+        divanPrevBtn.setOnClickListener(v -> {
             renderPreviousGhazal();
+            showSection(falSection);
             scrollTop();
         });
 
-        nextBtn.setOnClickListener(v -> {
+        divanNextBtn.setOnClickListener(v -> {
             renderNextGhazal();
+            showSection(falSection);
             scrollTop();
         });
 
@@ -410,7 +403,7 @@ public class MainActivity extends AppCompatActivity {
         welcomeSection.setVisibility(target == welcomeSection ? View.VISIBLE : View.GONE);
         falSection.setVisibility(target == falSection ? View.VISIBLE : View.GONE);
         divanSection.setVisibility(target == divanSection ? View.VISIBLE : View.GONE);
-        stickySearchBar.setVisibility(target == divanSection ? View.VISIBLE : View.GONE);
+        stickyDivanBar.setVisibility(target == divanSection ? View.VISIBLE : View.GONE);
         updateTopBarState();
     }
 
@@ -547,7 +540,7 @@ public class MainActivity extends AppCompatActivity {
 
         screenContainer.setBackgroundColor(bgColor);
         topBar.setBackgroundColor(barBgColor);
-        stickySearchBar.setBackgroundColor(barBgColor);
+        stickyDivanBar.setBackgroundColor(barBgColor);
 
         topSectionLabel.setTextColor(secondaryText);
         themeIconBtn.setText(isDarkMode ? "☀" : "☾");
@@ -560,10 +553,8 @@ public class MainActivity extends AppCompatActivity {
         welcomeSection.setBackground(createCardDrawable(cardColor, strokeColor));
         welcomeTitle.setTextColor(primaryText);
         welcomeSubtitle.setTextColor(secondaryText);
-        countHint.setTextColor(hintColor);
 
         titleView.setTextColor(primaryText);
-        subtitleView.setTextColor(secondaryText);
         card.setBackground(createCardDrawable(cardColor, strokeColor));
         poemTitle.setTextColor(accentText);
         poemBody.setTextColor(bodyText);
@@ -577,8 +568,8 @@ public class MainActivity extends AppCompatActivity {
 
         styleButton(startBtn, primaryBtnBg, Color.WHITE);
         styleButton(randomFalBtn, primaryBtnBg, Color.WHITE);
-        styleButton(prevBtn, secondaryBtnBg, secondaryBtnText);
-        styleButton(nextBtn, secondaryBtnBg, secondaryBtnText);
+        styleButton(divanPrevBtn, secondaryBtnBg, secondaryBtnText);
+        styleButton(divanNextBtn, secondaryBtnBg, secondaryBtnText);
         styleButton(openDivanWelcomeBtn, secondaryBtnBg, secondaryBtnText);
         styleButton(openDivanFalBtn, secondaryBtnBg, secondaryBtnText);
         styleButton(copyBtn, secondaryBtnBg, secondaryBtnText);
@@ -607,7 +598,7 @@ public class MainActivity extends AppCompatActivity {
         btn.setTextSize(15f);
         btn.setTypeface(Typeface.DEFAULT_BOLD);
         btn.setAllCaps(false);
-        btn.setPadding(24, 28, 24, 28);
+        btn.setPadding(24, 24, 24, 24);
         return btn;
     }
 
