@@ -42,9 +42,11 @@ public class MainActivity extends AppCompatActivity {
         ScrollView scrollView = new ScrollView(this);
         scrollView.setBackgroundColor(Color.parseColor("#F5EFE6"));
         scrollView.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
+        scrollView.setFillViewport(true);
 
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
+        root.setGravity(Gravity.CENTER_VERTICAL);
         root.setPadding(44, 60, 44, 60);
 
         TextView titleView = new TextView(this);
@@ -53,7 +55,7 @@ public class MainActivity extends AppCompatActivity {
         titleView.setTypeface(Typeface.DEFAULT_BOLD);
         titleView.setTextColor(Color.parseColor("#2A1E14"));
         titleView.setGravity(Gravity.CENTER);
-        titleView.setPadding(0, 0, 0, 12);
+        titleView.setPadding(0, 0, 0, 10);
 
         TextView subtitleView = new TextView(this);
         subtitleView.setText("تعداد غزل‌های موجود: " + ghazals.length());
@@ -77,6 +79,7 @@ public class MainActivity extends AppCompatActivity {
         poemTitle.setTypeface(Typeface.DEFAULT_BOLD);
         poemTitle.setTextColor(Color.parseColor("#7A4922"));
         poemTitle.setGravity(Gravity.CENTER);
+        poemTitle.setTextDirection(View.TEXT_DIRECTION_RTL);
         poemTitle.setPadding(0, 0, 0, 24);
 
         TextView poemBody = new TextView(this);
@@ -84,6 +87,7 @@ public class MainActivity extends AppCompatActivity {
         poemBody.setLineSpacing(18f, 1.3f);
         poemBody.setTextColor(Color.parseColor("#1E1813"));
         poemBody.setGravity(Gravity.CENTER);
+        poemBody.setTextDirection(View.TEXT_DIRECTION_RTL);
 
         card.addView(poemTitle);
         card.addView(poemBody);
@@ -93,9 +97,8 @@ public class MainActivity extends AppCompatActivity {
         row1.setPadding(0, 28, 0, 12);
 
         Button nextBtn = createStyledButton("گرفتن فال جدید", "#6B4423", "#FFFFFF");
-        LinearLayout.LayoutParams fullParams = new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-        row1.addView(nextBtn, fullParams);
+        row1.addView(nextBtn, new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
 
         LinearLayout row2 = new LinearLayout(this);
         row2.setOrientation(LinearLayout.HORIZONTAL);
@@ -125,7 +128,10 @@ public class MainActivity extends AppCompatActivity {
 
         renderRandomGhazal(poemTitle, poemBody);
 
-        nextBtn.setOnClickListener(v -> renderRandomGhazal(poemTitle, poemBody));
+        nextBtn.setOnClickListener(v -> {
+            renderRandomGhazal(poemTitle, poemBody);
+            scrollView.post(() -> scrollView.fullScroll(View.FOCUS_UP));
+        });
 
         copyBtn.setOnClickListener(v -> {
             if (currentShareText.isEmpty()) return;
@@ -151,6 +157,7 @@ public class MainActivity extends AppCompatActivity {
         btn.setTextSize(15f);
         btn.setTypeface(Typeface.DEFAULT_BOLD);
         btn.setTextColor(Color.parseColor(textHex));
+        btn.setAllCaps(false);
         btn.setPadding(24, 28, 24, 28);
 
         GradientDrawable bg = new GradientDrawable();
