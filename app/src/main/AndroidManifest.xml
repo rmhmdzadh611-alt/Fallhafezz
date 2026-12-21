@@ -5,8 +5,9 @@
         android:allowBackup="true"
         android:label="فال حافظ"
         android:supportsRtl="true"
-        android:theme="@style/Theme.AppCompat.Light.NoActionBar">
-
+        android:theme="@style/Theme.AppCompat.Light.NoActionBar"
+        android:icon="@drawable/ic_hafez">
+        
         <activity
             android:name=".MainActivity"
             android:exported="true">
