@@ -3,18 +3,23 @@ package com.example.falhafez;
 import android.content.ClipData;
 import android.content.ClipboardManager;
 import android.content.Intent;
+import android.content.SharedPreferences;
 import android.graphics.Color;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.os.Bundle;
+import android.text.Editable;
+import android.text.TextWatcher;
 import android.view.Gravity;
 import android.view.View;
 import android.widget.Button;
+import android.widget.EditText;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
 import android.widget.Toast;
 
+import androidx.activity.OnBackPressedCallback;
 import androidx.appcompat.app.AppCompatActivity;
 
 import org.json.JSONArray;
@@ -24,23 +29,46 @@ import java.io.BufferedReader;
 import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Random;
 
 public class MainActivity extends AppCompatActivity {
 
-    private JSONArray ghazals = new JSONArray();
+    private static final String PREFS_NAME = "falhafez_prefs";
+    private static final String KEY_DARK_MODE = "dark_mode";
+
+    private static class GhazalItem {
+        final int index;
+        final int id;
+        final String title;
+        final String text;
+
+        GhazalItem(int index, int id, String title, String text) {
+            this.index = index;
+            this.id = id;
+            this.title = title;
+            this.text = text;
+        }
+    }
+
+    private final List<GhazalItem> ghazals = new ArrayList<>();
     private final Random random = new Random();
     private int lastIndex = -1;
     private String currentShareText = "";
     private boolean isDarkMode = false;
+    private boolean openedDivanFromWelcome = false;
 
-    // ویوهایی که با تغییر تم به‌روز می‌شوند
     private ScrollView scrollView;
     private LinearLayout welcomeSection;
+    private LinearLayout falSection;
+    private LinearLayout divanSection;
+
     private TextView welcomeTitle;
     private TextView welcomeSubtitle;
     private TextView countHint;
     private Button startBtn;
+    private Button openDivanWelcomeBtn;
     private Button themeWelcomeBtn;
 
     private TextView titleView;
@@ -48,15 +76,27 @@ public class MainActivity extends AppCompatActivity {
     private LinearLayout card;
     private TextView poemTitle;
     private TextView poemBody;
+    private Button prevBtn;
     private Button nextBtn;
+    private Button randomFalBtn;
     private Button copyBtn;
     private Button shareBtn;
+    private Button openDivanFalBtn;
     private Button themeFalBtn;
     private Button homeBtn;
+
+    private TextView divanTitle;
+    private EditText searchInput;
+    private LinearLayout divanListContainer;
+    private Button divanBackBtn;
+    private Button themeDivanBtn;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+
+        SharedPreferences prefs = getSharedPreferences(PREFS_NAME, MODE_PRIVATE);
+        isDarkMode = prefs.getBoolean(KEY_DARK_MODE, false);
 
         loadGhazalsFromAssets();
 
@@ -69,7 +109,7 @@ public class MainActivity extends AppCompatActivity {
         root.setGravity(Gravity.CENTER_VERTICAL);
         root.setPadding(44, 60, 44, 60);
 
-        // ---------------- صفحه اول (نیت و شروع) ----------------
+        // صفحه اول (نیت و شروع)
         welcomeSection = new LinearLayout(this);
         welcomeSection.setOrientation(LinearLayout.VERTICAL);
         welcomeSection.setPadding(40, 52, 40, 52);
@@ -91,27 +131,24 @@ public class MainActivity extends AppCompatActivity {
         welcomeSubtitle.setPadding(0, 0, 0, 12);
 
         countHint = new TextView(this);
-        countHint.setText("تعداد غزل‌های موجود: " + ghazals.length());
+        countHint.setText("تعداد غزل‌های موجود: " + ghazals.size());
         countHint.setTextSize(13f);
         countHint.setGravity(Gravity.CENTER);
         countHint.setPadding(0, 0, 0, 32);
 
         startBtn = createStyledButton("شروع و گرفتن فال");
+        openDivanWelcomeBtn = createStyledButton("دیوان حافظ (لیست غزل‌ها)");
         themeWelcomeBtn = createStyledButton("حالت شب");
-
-        LinearLayout.LayoutParams welcomeThemeParams = new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-        welcomeThemeParams.setMargins(0, 14, 0, 0);
 
         welcomeSection.addView(welcomeTitle);
         welcomeSection.addView(welcomeSubtitle);
         welcomeSection.addView(countHint);
-        welcomeSection.addView(startBtn, new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
-        welcomeSection.addView(themeWelcomeBtn, welcomeThemeParams);
+        welcomeSection.addView(startBtn, fullWidthParams(0));
+        welcomeSection.addView(openDivanWelcomeBtn, fullWidthParams(14));
+        welcomeSection.addView(themeWelcomeBtn, fullWidthParams(14));
 
-        // ---------------- صفحه فال (شعر و دکمه‌ها) ----------------
-        LinearLayout falSection = new LinearLayout(this);
+        // صفحه فال
+        falSection = new LinearLayout(this);
         falSection.setOrientation(LinearLayout.VERTICAL);
         falSection.setVisibility(View.GONE);
 
@@ -123,7 +160,7 @@ public class MainActivity extends AppCompatActivity {
         titleView.setPadding(0, 0, 0, 10);
 
         subtitleView = new TextView(this);
-        subtitleView.setText("تعداد غزل‌های موجود: " + ghazals.length());
+        subtitleView.setText("تعداد غزل‌های موجود: " + ghazals.size());
         subtitleView.setTextSize(14f);
         subtitleView.setGravity(Gravity.CENTER);
         subtitleView.setPadding(0, 0, 0, 28);
@@ -148,86 +185,162 @@ public class MainActivity extends AppCompatActivity {
         card.addView(poemTitle);
         card.addView(poemBody);
 
-        LinearLayout row1 = new LinearLayout(this);
-        row1.setOrientation(LinearLayout.HORIZONTAL);
-        row1.setPadding(0, 28, 0, 12);
-
-        nextBtn = createStyledButton("گرفتن فال جدید");
-        row1.addView(nextBtn, new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
-
-        LinearLayout row2 = new LinearLayout(this);
-        row2.setOrientation(LinearLayout.HORIZONTAL);
-
+        prevBtn = createStyledButton("غزل قبلی");
+        nextBtn = createStyledButton("غزل بعدی");
+        randomFalBtn = createStyledButton("گرفتن فال جدید");
         copyBtn = createStyledButton("کپی غزل");
         shareBtn = createStyledButton("اشتراک‌گذاری");
-
-        LinearLayout.LayoutParams halfLeft = new LinearLayout.LayoutParams(
-                0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
-        halfLeft.setMargins(0, 0, 10, 0);
-
-        LinearLayout.LayoutParams halfRight = new LinearLayout.LayoutParams(
-                0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
-        halfRight.setMargins(10, 0, 0, 0);
-
-        row2.addView(copyBtn, halfLeft);
-        row2.addView(shareBtn, halfRight);
-
-        LinearLayout row3 = new LinearLayout(this);
-        row3.setOrientation(LinearLayout.HORIZONTAL);
-        row3.setPadding(0, 12, 0, 0);
-
+        openDivanFalBtn = createStyledButton("دیوان حافظ");
         themeFalBtn = createStyledButton("حالت شب");
-        LinearLayout.LayoutParams row3Left = new LinearLayout.LayoutParams(
-                0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
-        row3Left.setMargins(0, 0, 10, 0);
+        homeBtn = createStyledButton("صفحه اول");
 
-        homeBtn = createStyledButton("بازگشت به صفحه اول");
-        LinearLayout.LayoutParams row3Right = new LinearLayout.LayoutParams(
-                0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
-        row3Right.setMargins(10, 0, 0, 0);
+        LinearLayout rowNav = new LinearLayout(this);
+        rowNav.setOrientation(LinearLayout.HORIZONTAL);
+        rowNav.setPadding(0, 28, 0, 12);
+        rowNav.addView(prevBtn, halfParams(0, 0, 10, 0));
+        rowNav.addView(nextBtn, halfParams(0, 10, 0, 0));
 
-        row3.addView(themeFalBtn, row3Left);
-        row3.addView(homeBtn, row3Right);
+        LinearLayout rowFal = new LinearLayout(this);
+        rowFal.setOrientation(LinearLayout.HORIZONTAL);
+        rowFal.setPadding(0, 0, 0, 12);
+        rowFal.addView(randomFalBtn, fullWidthParams(0));
+
+        LinearLayout rowShare = new LinearLayout(this);
+        rowShare.setOrientation(LinearLayout.HORIZONTAL);
+        rowShare.addView(copyBtn, halfParams(0, 0, 10, 0));
+        rowShare.addView(shareBtn, halfParams(0, 10, 0, 0));
+
+        LinearLayout rowDivanTheme = new LinearLayout(this);
+        rowDivanTheme.setOrientation(LinearLayout.HORIZONTAL);
+        rowDivanTheme.setPadding(0, 12, 0, 0);
+        rowDivanTheme.addView(openDivanFalBtn, halfParams(0, 0, 10, 0));
+        rowDivanTheme.addView(themeFalBtn, halfParams(0, 10, 0, 0));
+
+        LinearLayout rowHome = new LinearLayout(this);
+        rowHome.setOrientation(LinearLayout.HORIZONTAL);
+        rowHome.setPadding(0, 12, 0, 0);
+        rowHome.addView(homeBtn, fullWidthParams(0));
 
         falSection.addView(titleView);
         falSection.addView(subtitleView);
         falSection.addView(card);
-        falSection.addView(row1);
-        falSection.addView(row2);
-        falSection.addView(row3);
+        falSection.addView(rowNav);
+        falSection.addView(rowFal);
+        falSection.addView(rowShare);
+        falSection.addView(rowDivanTheme);
+        falSection.addView(rowHome);
+
+        // بخش دیوان حافظ
+        divanSection = new LinearLayout(this);
+        divanSection.setOrientation(LinearLayout.VERTICAL);
+        divanSection.setVisibility(View.GONE);
+
+        divanTitle = new TextView(this);
+        divanTitle.setText("دیوان حافظ (" + ghazals.size() + " غزل)");
+        divanTitle.setTextSize(24f);
+        divanTitle.setTypeface(Typeface.DEFAULT_BOLD);
+        divanTitle.setGravity(Gravity.CENTER);
+        divanTitle.setPadding(0, 0, 0, 18);
+
+        searchInput = new EditText(this);
+        searchInput.setHint("جستجو در عنوان یا شماره غزل...");
+        searchInput.setTextSize(15f);
+        searchInput.setTextDirection(View.TEXT_DIRECTION_RTL);
+        searchInput.setSingleLine(true);
+        searchInput.setPadding(28, 24, 28, 24);
+
+        LinearLayout divanControls = new LinearLayout(this);
+        divanControls.setOrientation(LinearLayout.HORIZONTAL);
+        divanControls.setPadding(0, 16, 0, 20);
+
+        divanBackBtn = createStyledButton("بازگشت");
+        themeDivanBtn = createStyledButton("حالت شب");
+        divanControls.addView(divanBackBtn, halfParams(0, 0, 10, 0));
+        divanControls.addView(themeDivanBtn, halfParams(0, 10, 0, 0));
+
+        divanListContainer = new LinearLayout(this);
+        divanListContainer.setOrientation(LinearLayout.VERTICAL);
+
+        divanSection.addView(divanTitle);
+        divanSection.addView(searchInput);
+        divanSection.addView(divanControls);
+        divanSection.addView(divanListContainer);
 
         root.addView(welcomeSection);
         root.addView(falSection);
+        root.addView(divanSection);
 
         scrollView.addView(root);
         setContentView(scrollView);
 
+        rebuildDivanList("");
         applyTheme();
 
         View.OnClickListener toggleTheme = v -> {
             isDarkMode = !isDarkMode;
+            prefs.edit().putBoolean(KEY_DARK_MODE, isDarkMode).apply();
             applyTheme();
         };
         themeWelcomeBtn.setOnClickListener(toggleTheme);
         themeFalBtn.setOnClickListener(toggleTheme);
+        themeDivanBtn.setOnClickListener(toggleTheme);
 
         startBtn.setOnClickListener(v -> {
-            welcomeSection.setVisibility(View.GONE);
-            falSection.setVisibility(View.VISIBLE);
+            showSection(falSection);
             renderRandomGhazal();
-            scrollView.post(() -> scrollView.fullScroll(View.FOCUS_UP));
+            scrollTop();
+        });
+
+        openDivanWelcomeBtn.setOnClickListener(v -> {
+            openedDivanFromWelcome = true;
+            showSection(divanSection);
+            scrollTop();
+        });
+
+        openDivanFalBtn.setOnClickListener(v -> {
+            openedDivanFromWelcome = false;
+            showSection(divanSection);
+            scrollTop();
+        });
+
+        divanBackBtn.setOnClickListener(v -> {
+            showSection(openedDivanFromWelcome ? welcomeSection : falSection);
+            scrollTop();
+        });
+
+        prevBtn.setOnClickListener(v -> {
+            renderPreviousGhazal();
+            scrollTop();
         });
 
         nextBtn.setOnClickListener(v -> {
+            renderNextGhazal();
+            scrollTop();
+        });
+
+        randomFalBtn.setOnClickListener(v -> {
             renderRandomGhazal();
-            scrollView.post(() -> scrollView.fullScroll(View.FOCUS_UP));
+            scrollTop();
         });
 
         homeBtn.setOnClickListener(v -> {
-            falSection.setVisibility(View.GONE);
-            welcomeSection.setVisibility(View.VISIBLE);
-            scrollView.post(() -> scrollView.fullScroll(View.FOCUS_UP));
+            showSection(welcomeSection);
+            scrollTop();
+        });
+
+        searchInput.addTextChangedListener(new TextWatcher() {
+            @Override
+            public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
+
+            @Override
+            public void onTextChanged(CharSequence s, int start, int before, int count) {
+                String query = s != null ? s.toString().trim() : "";
+                rebuildDivanList(query);
+                applyTheme();
+            }
+
+            @Override
+            public void afterTextChanged(Editable s) {}
         });
 
         copyBtn.setOnClickListener(v -> {
@@ -246,6 +359,101 @@ public class MainActivity extends AppCompatActivity {
             intent.putExtra(Intent.EXTRA_TEXT, currentShareText);
             startActivity(Intent.createChooser(intent, "اشتراک‌گذاری غزل"));
         });
+
+        getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
+            @Override
+            public void handleOnBackPressed() {
+                if (divanSection.getVisibility() == View.VISIBLE) {
+                    showSection(openedDivanFromWelcome ? welcomeSection : falSection);
+                    scrollTop();
+                } else if (falSection.getVisibility() == View.VISIBLE) {
+                    showSection(welcomeSection);
+                    scrollTop();
+                } else {
+                    setEnabled(false);
+                    getOnBackPressedDispatcher().onBackPressed();
+                }
+            }
+        });
+    }
+
+    private void showSection(View target) {
+        welcomeSection.setVisibility(target == welcomeSection ? View.VISIBLE : View.GONE);
+        falSection.setVisibility(target == falSection ? View.VISIBLE : View.GONE);
+        divanSection.setVisibility(target == divanSection ? View.VISIBLE : View.GONE);
+    }
+
+    private void scrollTop() {
+        scrollView.post(() -> scrollView.fullScroll(View.FOCUS_UP));
+    }
+
+    private LinearLayout.LayoutParams fullWidthParams(int topMargin) {
+        LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        p.setMargins(0, topMargin, 0, 0);
+        return p;
+    }
+
+    private LinearLayout.LayoutParams halfParams(int top, int left, int right, int bottom) {
+        LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(
+                0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
+        p.setMargins(left, top, right, bottom);
+        return p;
+    }
+
+    private void rebuildDivanList(String query) {
+        divanListContainer.removeAllViews();
+
+        if (ghazals.isEmpty()) {
+            TextView empty = new TextView(this);
+            empty.setText("غزلی در فایل JSON یافت نشد.");
+            empty.setTextSize(15f);
+            empty.setGravity(Gravity.CENTER);
+            empty.setPadding(24, 40, 24, 40);
+            divanListContainer.addView(empty);
+            return;
+        }
+
+        String q = query.toLowerCase();
+        int shown = 0;
+
+        for (GhazalItem item : ghazals) {
+            boolean matches = q.isEmpty()
+                    || item.title.toLowerCase().contains(q)
+                    || String.valueOf(item.id).contains(q)
+                    || String.valueOf(item.index + 1).contains(q);
+
+            if (!matches) continue;
+
+            TextView row = new TextView(this);
+            row.setText((item.index + 1) + " - " + item.title);
+            row.setTextSize(16f);
+            row.setTextDirection(View.TEXT_DIRECTION_RTL);
+            row.setGravity(Gravity.START | Gravity.CENTER_VERTICAL);
+            row.setPadding(28, 26, 28, 26);
+
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+            lp.setMargins(0, 0, 0, 12);
+
+            row.setOnClickListener(v -> {
+                renderGhazalAt(item.index);
+                showSection(falSection);
+                scrollTop();
+            });
+
+            divanListContainer.addView(row, lp);
+            shown++;
+        }
+
+        if (shown == 0) {
+            TextView noMatch = new TextView(this);
+            noMatch.setText("غزلی با این عبارت پیدا نشد.");
+            noMatch.setTextSize(15f);
+            noMatch.setGravity(Gravity.CENTER);
+            noMatch.setPadding(24, 40, 24, 40);
+            divanListContainer.addView(noMatch);
+        }
     }
 
     private void applyTheme() {
@@ -256,6 +464,7 @@ public class MainActivity extends AppCompatActivity {
         int secondaryText = isDarkMode ? Color.parseColor("#B8A592") : Color.parseColor("#6E5A47");
         int accentText = isDarkMode ? Color.parseColor("#E3A869") : Color.parseColor("#7A4922");
         int bodyText = isDarkMode ? Color.parseColor("#EDE3D5") : Color.parseColor("#1E1813");
+        int hintColor = isDarkMode ? Color.parseColor("#8E7B68") : Color.parseColor("#8A735C");
 
         int primaryBtnBg = isDarkMode ? Color.parseColor("#A46A38") : Color.parseColor("#6B4423");
         int secondaryBtnBg = isDarkMode ? Color.parseColor("#2E2620") : Color.parseColor("#E3D6C3");
@@ -268,7 +477,7 @@ public class MainActivity extends AppCompatActivity {
         welcomeSection.setBackground(createCardDrawable(cardColor, strokeColor));
         welcomeTitle.setTextColor(primaryText);
         welcomeSubtitle.setTextColor(secondaryText);
-        countHint.setTextColor(secondaryText);
+        countHint.setTextColor(hintColor);
 
         titleView.setTextColor(primaryText);
         subtitleView.setTextColor(secondaryText);
@@ -276,24 +485,45 @@ public class MainActivity extends AppCompatActivity {
         poemTitle.setTextColor(accentText);
         poemBody.setTextColor(bodyText);
 
+        divanTitle.setTextColor(primaryText);
+        searchInput.setTextColor(primaryText);
+        searchInput.setHintTextColor(hintColor);
+        searchInput.setBackground(createCardDrawable(cardColor, strokeColor));
+
+        for (int i = 0; i < divanListContainer.getChildCount(); i++) {
+            View child = divanListContainer.getChildAt(i);
+            if (child instanceof TextView) {
+                TextView tv = (TextView) child;
+                tv.setTextColor(bodyText);
+                tv.setBackground(createCardDrawable(cardColor, strokeColor));
+            }
+        }
+
         styleButton(startBtn, primaryBtnBg, Color.WHITE);
-        styleButton(nextBtn, primaryBtnBg, Color.WHITE);
+        styleButton(randomFalBtn, primaryBtnBg, Color.WHITE);
+        styleButton(prevBtn, secondaryBtnBg, secondaryBtnText);
+        styleButton(nextBtn, secondaryBtnBg, secondaryBtnText);
+        styleButton(openDivanWelcomeBtn, secondaryBtnBg, secondaryBtnText);
+        styleButton(openDivanFalBtn, secondaryBtnBg, secondaryBtnText);
         styleButton(copyBtn, secondaryBtnBg, secondaryBtnText);
         styleButton(shareBtn, secondaryBtnBg, secondaryBtnText);
         styleButton(homeBtn, softBtnBg, softBtnText);
+        styleButton(divanBackBtn, softBtnBg, softBtnText);
 
         String themeLabel = isDarkMode ? "حالت روز" : "حالت شب";
         themeWelcomeBtn.setText(themeLabel);
         themeFalBtn.setText(themeLabel);
+        themeDivanBtn.setText(themeLabel);
         styleButton(themeWelcomeBtn, softBtnBg, softBtnText);
         styleButton(themeFalBtn, softBtnBg, softBtnText);
+        styleButton(themeDivanBtn, softBtnBg, softBtnText);
     }
 
     private GradientDrawable createCardDrawable(int bgColor, int strokeColor) {
         GradientDrawable drawable = new GradientDrawable();
         drawable.setColor(bgColor);
-        drawable.setCornerRadius(32f);
-        drawable.setStroke(3, strokeColor);
+        drawable.setCornerRadius(28f);
+        drawable.setStroke(2, strokeColor);
         return drawable;
     }
 
@@ -316,6 +546,7 @@ public class MainActivity extends AppCompatActivity {
     }
 
     private void loadGhazalsFromAssets() {
+        ghazals.clear();
         try (InputStream is = openGhazalStream();
              BufferedReader reader = new BufferedReader(new InputStreamReader(is, StandardCharsets.UTF_8))) {
 
@@ -330,10 +561,11 @@ public class MainActivity extends AppCompatActivity {
                 raw = raw.substring(1).trim();
             }
 
+            JSONArray arr;
             if (raw.startsWith("{")) {
                 JSONObject rootObj = new JSONObject(raw);
                 JSONArray poems = rootObj.optJSONArray("Poems");
-                JSONArray normalized = new JSONArray();
+                arr = new JSONArray();
                 if (poems != null) {
                     for (int i = 0; i < poems.length(); i++) {
                         JSONObject p = poems.optJSONObject(i);
@@ -346,15 +578,26 @@ public class MainActivity extends AppCompatActivity {
                                 .replace("\r", "\n")
                                 .trim();
                         item.put("text", plain);
-                        normalized.put(item);
+                        arr.put(item);
                     }
                 }
-                ghazals = normalized;
             } else {
-                ghazals = new JSONArray(raw);
+                arr = new JSONArray(raw);
             }
-        } catch (Exception e) {
-            ghazals = new JSONArray();
+
+            for (int i = 0; i < arr.length(); i++) {
+                JSONObject obj = arr.optJSONObject(i);
+                if (obj == null) continue;
+                int id = obj.optInt("id", i + 1);
+                String title = obj.optString("title", "غزل شماره " + (i + 1));
+                String text = obj.optString("text", "")
+                        .replace("\r\n", "\n")
+                        .replace("\r", "\n")
+                        .trim();
+                ghazals.add(new GhazalItem(i, id, title, text));
+            }
+        } catch (Exception ignored) {
+            ghazals.clear();
         }
     }
 
@@ -367,24 +610,40 @@ public class MainActivity extends AppCompatActivity {
     }
 
     private void renderRandomGhazal() {
-        if (ghazals.length() == 0) {
+        if (ghazals.isEmpty()) {
             poemTitle.setText("خطا در بارگذاری");
             poemBody.setText("فایل hafez_full.json یا hafez_ghazals.json در پوشه assets یافت نشد یا ساختار آن معتبر نیست.");
             currentShareText = "";
             return;
         }
 
-        int idx = random.nextInt(ghazals.length());
-        if (ghazals.length() > 1 && idx == lastIndex) {
-            idx = (idx + 1) % ghazals.length();
+        int idx = random.nextInt(ghazals.size());
+        if (ghazals.size() > 1 && idx == lastIndex) {
+            idx = (idx + 1) % ghazals.size();
         }
-        lastIndex = idx;
+        renderGhazalAt(idx);
+    }
 
-        JSONObject obj = ghazals.optJSONObject(idx);
-        String title = obj != null ? obj.optString("title", "غزل شماره " + (idx + 1)) : "غزل";
-        String text = obj != null ? obj.optString("text", "") : "";
-        poemTitle.setText(title);
-        poemBody.setText(text);
-        currentShareText = title + "\n\n" + text;
+    private void renderPreviousGhazal() {
+        if (ghazals.isEmpty()) return;
+        int current = lastIndex >= 0 ? lastIndex : 0;
+        int prev = (current - 1 + ghazals.size()) % ghazals.size();
+        renderGhazalAt(prev);
+    }
+
+    private void renderNextGhazal() {
+        if (ghazals.isEmpty()) return;
+        int current = lastIndex >= 0 ? lastIndex : 0;
+        int next = (current + 1) % ghazals.size();
+        renderGhazalAt(next);
+    }
+
+    private void renderGhazalAt(int idx) {
+        if (idx < 0 || idx >= ghazals.size()) return;
+        lastIndex = idx;
+        GhazalItem item = ghazals.get(idx);
+        poemTitle.setText(item.title);
+        poemBody.setText(item.text);
+        currentShareText = item.title + "\n\n" + item.text;
     }
 }
