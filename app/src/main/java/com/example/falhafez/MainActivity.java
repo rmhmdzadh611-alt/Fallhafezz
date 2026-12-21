@@ -49,6 +49,55 @@ public class MainActivity extends AppCompatActivity {
         root.setGravity(Gravity.CENTER_VERTICAL);
         root.setPadding(44, 60, 44, 60);
 
+        // ---------------- صفحه اول (نیت و شروع) ----------------
+        GradientDrawable welcomeCardBg = new GradientDrawable();
+        welcomeCardBg.setColor(Color.parseColor("#FFFDF9"));
+        welcomeCardBg.setCornerRadius(32f);
+        welcomeCardBg.setStroke(3, Color.parseColor("#D9C8B2"));
+
+        LinearLayout welcomeSection = new LinearLayout(this);
+        welcomeSection.setOrientation(LinearLayout.VERTICAL);
+        welcomeSection.setBackground(welcomeCardBg);
+        welcomeSection.setPadding(40, 52, 40, 52);
+        welcomeSection.setGravity(Gravity.CENTER);
+
+        TextView welcomeTitle = new TextView(this);
+        welcomeTitle.setText("فال حافظ");
+        welcomeTitle.setTextSize(30f);
+        welcomeTitle.setTypeface(Typeface.DEFAULT_BOLD);
+        welcomeTitle.setTextColor(Color.parseColor("#2A1E14"));
+        welcomeTitle.setGravity(Gravity.CENTER);
+        welcomeTitle.setPadding(0, 0, 0, 14);
+
+        TextView welcomeSubtitle = new TextView(this);
+        welcomeSubtitle.setText("نیت کنید، دمی درنگ نمایید و فال خود را بگویید.");
+        welcomeSubtitle.setTextSize(16f);
+        welcomeSubtitle.setLineSpacing(10f, 1.25f);
+        welcomeSubtitle.setTextColor(Color.parseColor("#6E5A47"));
+        welcomeSubtitle.setGravity(Gravity.CENTER);
+        welcomeSubtitle.setTextDirection(View.TEXT_DIRECTION_RTL);
+        welcomeSubtitle.setPadding(0, 0, 0, 12);
+
+        TextView countHint = new TextView(this);
+        countHint.setText("تعداد غزل‌های موجود: " + ghazals.length());
+        countHint.setTextSize(13f);
+        countHint.setTextColor(Color.parseColor("#8A735C"));
+        countHint.setGravity(Gravity.CENTER);
+        countHint.setPadding(0, 0, 0, 32);
+
+        Button startBtn = createStyledButton("شروع و گرفتن فال", "#6B4423", "#FFFFFF");
+
+        welcomeSection.addView(welcomeTitle);
+        welcomeSection.addView(welcomeSubtitle);
+        welcomeSection.addView(countHint);
+        welcomeSection.addView(startBtn, new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
+
+        // ---------------- صفحه فال (شعر و دکمه‌ها) ----------------
+        LinearLayout falSection = new LinearLayout(this);
+        falSection.setOrientation(LinearLayout.VERTICAL);
+        falSection.setVisibility(View.GONE);
+
         TextView titleView = new TextView(this);
         titleView.setText("دیوان و فال حافظ");
         titleView.setTextSize(26f);
@@ -117,19 +166,42 @@ public class MainActivity extends AppCompatActivity {
         row2.addView(copyBtn, halfLeft);
         row2.addView(shareBtn, halfRight);
 
-        root.addView(titleView);
-        root.addView(subtitleView);
-        root.addView(card);
-        root.addView(row1);
-        root.addView(row2);
+        LinearLayout row3 = new LinearLayout(this);
+        row3.setOrientation(LinearLayout.HORIZONTAL);
+        row3.setPadding(0, 12, 0, 0);
+
+        Button homeBtn = createStyledButton("بازگشت به صفحه اول", "#EFE6D8", "#4A3525");
+        row3.addView(homeBtn, new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
+
+        falSection.addView(titleView);
+        falSection.addView(subtitleView);
+        falSection.addView(card);
+        falSection.addView(row1);
+        falSection.addView(row2);
+        falSection.addView(row3);
+
+        root.addView(welcomeSection);
+        root.addView(falSection);
 
         scrollView.addView(root);
         setContentView(scrollView);
 
-        renderRandomGhazal(poemTitle, poemBody);
+        startBtn.setOnClickListener(v -> {
+            welcomeSection.setVisibility(View.GONE);
+            falSection.setVisibility(View.VISIBLE);
+            renderRandomGhazal(poemTitle, poemBody);
+            scrollView.post(() -> scrollView.fullScroll(View.FOCUS_UP));
+        });
 
         nextBtn.setOnClickListener(v -> {
             renderRandomGhazal(poemTitle, poemBody);
+            scrollView.post(() -> scrollView.fullScroll(View.FOCUS_UP));
+        });
+
+        homeBtn.setOnClickListener(v -> {
+            falSection.setVisibility(View.GONE);
+            welcomeSection.setVisibility(View.VISIBLE);
             scrollView.post(() -> scrollView.fullScroll(View.FOCUS_UP));
         });
 
