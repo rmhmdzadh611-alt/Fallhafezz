@@ -44,7 +44,8 @@ public class MainActivity extends AppCompatActivity {
             {"قرمز", "#B83A3A", "#F2D8D8", "#4A1515"},
             {"سبز", "#2E7D5B", "#D8EFE4", "#133B2A"},
             {"آبی", "#2F659E", "#D8E6F5", "#132D4A"},
-            {"خاکستری", "#5C636A", "#E2E5E8", "#23272B"}
+            {"خاکستری", "#5C636A", "#E2E5E8", "#23272B"},
+            {"زرد", "#C89D1A", "#F6ECC8", "#473707"}
     };
 
     private static class GhazalItem {
@@ -86,7 +87,6 @@ public class MainActivity extends AppCompatActivity {
     private FrameLayout stickySearchBar;
     private EditText searchInput;
 
-    private TextView welcomeTitle;
     private TextView welcomeSubtitle;
     private Button startBtn;
     private Button openDivanWelcomeBtn;
@@ -94,7 +94,7 @@ public class MainActivity extends AppCompatActivity {
     private LinearLayout card;
     private TextView poemTitle;
     private TextView poemBody;
-    private LinearLayout rowNav;
+    private FrameLayout rowNav;
     private Button prevGhazalBtn;
     private Button nextGhazalBtn;
     private Button randomFalBtn;
@@ -172,13 +172,6 @@ public class MainActivity extends AppCompatActivity {
         welcomeSection.setPadding(40, 52, 40, 52);
         welcomeSection.setGravity(Gravity.CENTER);
 
-        welcomeTitle = new TextView(this);
-        welcomeTitle.setText("فال حافظ");
-        welcomeTitle.setTextSize(30f);
-        welcomeTitle.setTypeface(Typeface.DEFAULT_BOLD);
-        welcomeTitle.setGravity(Gravity.CENTER);
-        welcomeTitle.setPadding(0, 0, 0, 14);
-
         welcomeSubtitle = new TextView(this);
         welcomeSubtitle.setText("نیت کنید و کلیک کنید");
         welcomeSubtitle.setTextSize(16f);
@@ -190,7 +183,6 @@ public class MainActivity extends AppCompatActivity {
         startBtn = createStyledButton("فال گرفتن");
         openDivanWelcomeBtn = createStyledButton("دیوان حافظ (لیست غزل‌ها)");
 
-        welcomeSection.addView(welcomeTitle);
         welcomeSection.addView(welcomeSubtitle);
         welcomeSection.addView(startBtn, fullWidthParams(0));
         welcomeSection.addView(openDivanWelcomeBtn, fullWidthParams(14));
@@ -220,16 +212,29 @@ public class MainActivity extends AppCompatActivity {
         card.addView(poemTitle);
         card.addView(poemBody);
 
+        // دکمه‌های دایره‌ای قبلی/بعدی چسبیده به گوشه‌های پایینی غزل
+        rowNav = new FrameLayout(this);
+        rowNav.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
+        rowNav.setPadding(0, 12, 0, 0);
+        rowNav.setVisibility(View.GONE);
+
+        prevGhazalBtn = createCircleNavButton("→");
+        nextGhazalBtn = createCircleNavButton("←");
+
+        FrameLayout.LayoutParams prevLp = new FrameLayout.LayoutParams(124, 124, Gravity.START | Gravity.BOTTOM);
+        FrameLayout.LayoutParams nextLp = new FrameLayout.LayoutParams(124, 124, Gravity.END | Gravity.BOTTOM);
+
+        rowNav.addView(prevGhazalBtn, prevLp);
+        rowNav.addView(nextGhazalBtn, nextLp);
+
         randomFalBtn = createStyledButton("گرفتن فال جدید");
         copyBtn = createStyledButton("کپی غزل");
         shareBtn = createStyledButton("اشتراک‌گذاری");
         openDivanFalBtn = createStyledButton("دیوان حافظ");
-        prevGhazalBtn = createStyledButton("→");
-        nextGhazalBtn = createStyledButton("←");
 
         LinearLayout rowFal = new LinearLayout(this);
         rowFal.setOrientation(LinearLayout.HORIZONTAL);
-        rowFal.setPadding(0, 28, 0, 12);
+        rowFal.setPadding(0, 20, 0, 12);
         rowFal.addView(randomFalBtn, fullWidthParams(0));
 
         LinearLayout rowShare = new LinearLayout(this);
@@ -242,20 +247,11 @@ public class MainActivity extends AppCompatActivity {
         rowDivan.setPadding(0, 12, 0, 0);
         rowDivan.addView(openDivanFalBtn, fullWidthParams(0));
 
-        rowNav = new LinearLayout(this);
-        rowNav.setOrientation(LinearLayout.HORIZONTAL);
-        rowNav.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
-        rowNav.setPadding(0, 12, 0, 0);
-        rowNav.setVisibility(View.GONE);
-        // در RTL: اولی سمت راست (قبلی →) و دومی سمت چپ (← بعدی)
-        rowNav.addView(prevGhazalBtn, halfParams(0, 0, 10, 0));
-        rowNav.addView(nextGhazalBtn, halfParams(0, 10, 0, 0));
-
         falSection.addView(card);
+        falSection.addView(rowNav);
         falSection.addView(rowFal);
         falSection.addView(rowShare);
         falSection.addView(rowDivan);
-        falSection.addView(rowNav);
 
         // ---------------- بخش دیوان حافظ ----------------
         divanSection = new LinearLayout(this);
@@ -491,7 +487,7 @@ public class MainActivity extends AppCompatActivity {
             settingsIconBtn.setVisibility(View.INVISIBLE);
             themeIconBtn.setVisibility(View.INVISIBLE);
         } else if (falSection.getVisibility() == View.VISIBLE) {
-            topSectionLabel.setText(readingFromDivan ? "غزل دیوان" : "فال حافظ");
+            topSectionLabel.setText("");
             backIconBtn.setVisibility(View.VISIBLE);
             settingsIconBtn.setVisibility(View.INVISIBLE);
             themeIconBtn.setVisibility(View.INVISIBLE);
@@ -647,7 +643,6 @@ public class MainActivity extends AppCompatActivity {
         backIconBtn.setBackground(createCircleBadgeDrawable(cardColor, strokeColor));
 
         welcomeSection.setBackground(createCardDrawable(cardColor, strokeColor));
-        welcomeTitle.setTextColor(primaryText);
         welcomeSubtitle.setTextColor(secondaryText);
 
         card.setBackground(createCardDrawable(cardColor, strokeColor));
@@ -675,8 +670,8 @@ public class MainActivity extends AppCompatActivity {
 
         styleButton(startBtn, primaryBtnBg, Color.WHITE);
         styleButton(randomFalBtn, primaryBtnBg, Color.WHITE);
-        styleButton(prevGhazalBtn, secondaryBtnBg, secondaryBtnText);
-        styleButton(nextGhazalBtn, secondaryBtnBg, secondaryBtnText);
+        styleCircleButton(prevGhazalBtn, secondaryBtnBg, secondaryBtnText);
+        styleCircleButton(nextGhazalBtn, secondaryBtnBg, secondaryBtnText);
         styleButton(openDivanWelcomeBtn, secondaryBtnBg, secondaryBtnText);
         styleButton(openDivanFalBtn, secondaryBtnBg, secondaryBtnText);
         styleButton(copyBtn, secondaryBtnBg, secondaryBtnText);
@@ -709,11 +704,29 @@ public class MainActivity extends AppCompatActivity {
         return btn;
     }
 
+    private Button createCircleNavButton(String text) {
+        Button btn = new Button(this);
+        btn.setText(text);
+        btn.setTextSize(18f);
+        btn.setTypeface(Typeface.DEFAULT_BOLD);
+        btn.setAllCaps(false);
+        btn.setPadding(0, 0, 0, 0);
+        return btn;
+    }
+
     private void styleButton(Button btn, int bgColor, int textColor) {
         btn.setTextColor(textColor);
         GradientDrawable bg = new GradientDrawable();
         bg.setColor(bgColor);
         bg.setCornerRadius(24f);
+        btn.setBackground(bg);
+    }
+
+    private void styleCircleButton(Button btn, int bgColor, int textColor) {
+        btn.setTextColor(textColor);
+        GradientDrawable bg = new GradientDrawable();
+        bg.setShape(GradientDrawable.OVAL);
+        bg.setColor(bgColor);
         btn.setBackground(bg);
     }
 
