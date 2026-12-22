@@ -91,9 +91,7 @@ public class MainActivity extends AppCompatActivity {
     private Button startBtn;
     private Button openDivanWelcomeBtn;
 
-    private TextView titleView;
     private LinearLayout card;
-    private TextView poemNumberView;
     private TextView poemTitle;
     private TextView poemBody;
     private LinearLayout rowNav;
@@ -202,24 +200,9 @@ public class MainActivity extends AppCompatActivity {
         falSection.setOrientation(LinearLayout.VERTICAL);
         falSection.setVisibility(View.GONE);
 
-        titleView = new TextView(this);
-        titleView.setText("دیوا حافظ خالی");
-        titleView.setTextSize(26f);
-        titleView.setTypeface(Typeface.DEFAULT_BOLD);
-        titleView.setGravity(Gravity.CENTER);
-        titleView.setPadding(0, 0, 0, 28);
-
         card = new LinearLayout(this);
         card.setOrientation(LinearLayout.VERTICAL);
         card.setPadding(36, 40, 36, 40);
-
-        poemNumberView = new TextView(this);
-        poemNumberView.setTextSize(14f);
-        poemNumberView.setTypeface(Typeface.DEFAULT_BOLD);
-        poemNumberView.setGravity(Gravity.CENTER);
-        poemNumberView.setTextDirection(View.TEXT_DIRECTION_RTL);
-        poemNumberView.setPadding(0, 0, 0, 10);
-        poemNumberView.setVisibility(View.GONE);
 
         poemTitle = new TextView(this);
         poemTitle.setTextSize(18f);
@@ -234,7 +217,6 @@ public class MainActivity extends AppCompatActivity {
         poemBody.setGravity(Gravity.CENTER);
         poemBody.setTextDirection(View.TEXT_DIRECTION_RTL);
 
-        card.addView(poemNumberView);
         card.addView(poemTitle);
         card.addView(poemBody);
 
@@ -269,7 +251,6 @@ public class MainActivity extends AppCompatActivity {
         rowNav.addView(prevGhazalBtn, halfParams(0, 0, 10, 0));
         rowNav.addView(nextGhazalBtn, halfParams(0, 10, 0, 0));
 
-        falSection.addView(titleView);
         falSection.addView(card);
         falSection.addView(rowFal);
         falSection.addView(rowShare);
@@ -416,7 +397,6 @@ public class MainActivity extends AppCompatActivity {
         randomFalBtn.setOnClickListener(v -> {
             readingFromDivan = false;
             updateNavButtonsVisibility();
-            updatePoemNumberVisibility();
             renderRandomGhazal();
             scrollTop();
         });
@@ -491,24 +471,12 @@ public class MainActivity extends AppCompatActivity {
         settingsSection.setVisibility(target == settingsSection ? View.VISIBLE : View.GONE);
         stickySearchBar.setVisibility(target == divanSection ? View.VISIBLE : View.GONE);
         updateNavButtonsVisibility();
-        updatePoemNumberVisibility();
         updateTopBarState();
     }
 
     private void updateNavButtonsVisibility() {
         rowNav.setVisibility(falSection.getVisibility() == View.VISIBLE && readingFromDivan
                 ? View.VISIBLE : View.GONE);
-    }
-
-    private void updatePoemNumberVisibility() {
-        boolean showNumber = falSection.getVisibility() == View.VISIBLE
-                && readingFromDivan
-                && !ghazals.isEmpty()
-                && lastIndex >= 0;
-        poemNumberView.setVisibility(showNumber ? View.VISIBLE : View.GONE);
-        if (showNumber) {
-            poemNumberView.setText("غزل " + (lastIndex + 1) + " از " + ghazals.size());
-        }
     }
 
     private void updateTopBarState() {
@@ -682,9 +650,7 @@ public class MainActivity extends AppCompatActivity {
         welcomeTitle.setTextColor(primaryText);
         welcomeSubtitle.setTextColor(secondaryText);
 
-        titleView.setTextColor(primaryText);
         card.setBackground(createCardDrawable(cardColor, strokeColor));
-        poemNumberView.setTextColor(secondaryText);
         poemTitle.setTextColor(accentText);
         poemBody.setTextColor(bodyText);
 
@@ -820,7 +786,6 @@ public class MainActivity extends AppCompatActivity {
             poemTitle.setText("خطا در بارگذاری");
             poemBody.setText("فایل hafez_full.json یا hafez_ghazals.json در پوشه assets یافت نشد یا ساختار آن معتبر نیست.");
             currentShareText = "";
-            updatePoemNumberVisibility();
             return;
         }
 
@@ -852,6 +817,5 @@ public class MainActivity extends AppCompatActivity {
         poemTitle.setText(item.title);
         poemBody.setText(item.text);
         currentShareText = item.title + "\n\n" + item.text;
-        updatePoemNumberVisibility();
     }
 }
