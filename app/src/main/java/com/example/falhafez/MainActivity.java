@@ -68,6 +68,7 @@ public class MainActivity extends AppCompatActivity {
     private boolean isDarkMode = false;
     private int paletteIndex = 0;
     private boolean openedDivanFromWelcome = false;
+    private boolean readingFromDivan = false;
 
     private FrameLayout screenContainer;
     private LinearLayout topBar;
@@ -94,6 +95,7 @@ public class MainActivity extends AppCompatActivity {
     private LinearLayout card;
     private TextView poemTitle;
     private TextView poemBody;
+    private LinearLayout rowNav;
     private Button prevGhazalBtn;
     private Button nextGhazalBtn;
     private Button randomFalBtn;
@@ -186,7 +188,7 @@ public class MainActivity extends AppCompatActivity {
         welcomeSubtitle.setTextDirection(View.TEXT_DIRECTION_RTL);
         welcomeSubtitle.setPadding(0, 0, 0, 32);
 
-        startBtn = createStyledButton("شروع و گرفتن فال");
+        startBtn = createStyledButton("فال گرفتن");
         openDivanWelcomeBtn = createStyledButton("دیوان حافظ (لیست غزل‌ها)");
 
         welcomeSection.addView(welcomeTitle);
@@ -200,7 +202,7 @@ public class MainActivity extends AppCompatActivity {
         falSection.setVisibility(View.GONE);
 
         titleView = new TextView(this);
-        titleView.setText("دیوان و فال حافظ");
+        titleView.setText("دیوا حافظ خالی");
         titleView.setTextSize(26f);
         titleView.setTypeface(Typeface.DEFAULT_BOLD);
         titleView.setGravity(Gravity.CENTER);
@@ -248,9 +250,10 @@ public class MainActivity extends AppCompatActivity {
         rowDivan.setPadding(0, 12, 0, 0);
         rowDivan.addView(openDivanFalBtn, fullWidthParams(0));
 
-        LinearLayout rowNav = new LinearLayout(this);
+        rowNav = new LinearLayout(this);
         rowNav.setOrientation(LinearLayout.HORIZONTAL);
         rowNav.setPadding(0, 12, 0, 0);
+        rowNav.setVisibility(View.GONE);
         rowNav.addView(prevGhazalBtn, halfParams(0, 0, 10, 0));
         rowNav.addView(nextGhazalBtn, halfParams(0, 10, 0, 0));
 
@@ -261,7 +264,7 @@ public class MainActivity extends AppCompatActivity {
         falSection.addView(rowDivan);
         falSection.addView(rowNav);
 
-        // ---------------- بخش دیوان حافظ (فقط لیست و جست‌وجو) ----------------
+        // ---------------- بخش دیوان حافظ ----------------
         divanSection = new LinearLayout(this);
         divanSection.setOrientation(LinearLayout.VERTICAL);
         divanSection.setVisibility(View.GONE);
@@ -327,7 +330,7 @@ public class MainActivity extends AppCompatActivity {
         mainColumn.addView(topBar);
         mainColumn.addView(scrollView, scrollParams);
 
-        // نوار جست‌وجوی ثابت در پایین دیوان (بدون قبلی/بعدی)
+        // نوار جست‌وجوی ثابت در پایین دیوان
         stickySearchBar = new FrameLayout(this);
         stickySearchBar.setPadding(36, 16, 36, 28);
         stickySearchBar.setVisibility(View.GONE);
@@ -370,6 +373,7 @@ public class MainActivity extends AppCompatActivity {
         backIconBtn.setOnClickListener(v -> handleBackNavigation());
 
         startBtn.setOnClickListener(v -> {
+            readingFromDivan = false;
             showSection(falSection);
             renderRandomGhazal();
             scrollTop();
@@ -398,6 +402,8 @@ public class MainActivity extends AppCompatActivity {
         });
 
         randomFalBtn.setOnClickListener(v -> {
+            readingFromDivan = false;
+            updateNavButtonsVisibility();
             renderRandomGhazal();
             scrollTop();
         });
@@ -455,7 +461,12 @@ public class MainActivity extends AppCompatActivity {
             showSection(openedDivanFromWelcome ? welcomeSection : falSection);
             scrollTop();
         } else if (falSection.getVisibility() == View.VISIBLE) {
-            showSection(welcomeSection);
+            if (readingFromDivan) {
+                readingFromDivan = false;
+                showSection(divanSection);
+            } else {
+                showSection(welcomeSection);
+            }
             scrollTop();
         }
     }
@@ -466,7 +477,13 @@ public class MainActivity extends AppCompatActivity {
         divanSection.setVisibility(target == divanSection ? View.VISIBLE : View.GONE);
         settingsSection.setVisibility(target == settingsSection ? View.VISIBLE : View.GONE);
         stickySearchBar.setVisibility(target == divanSection ? View.VISIBLE : View.GONE);
+        updateNavButtonsVisibility();
         updateTopBarState();
+    }
+
+    private void updateNavButtonsVisibility() {
+        rowNav.setVisibility(falSection.getVisibility() == View.VISIBLE && readingFromDivan
+                ? View.VISIBLE : View.GONE);
     }
 
     private void updateTopBarState() {
@@ -481,7 +498,7 @@ public class MainActivity extends AppCompatActivity {
             settingsIconBtn.setVisibility(View.INVISIBLE);
             themeIconBtn.setVisibility(View.INVISIBLE);
         } else if (falSection.getVisibility() == View.VISIBLE) {
-            topSectionLabel.setText("فال حافظ");
+            topSectionLabel.setText(readingFromDivan ? "غزل دیوان" : "فال حافظ");
             backIconBtn.setVisibility(View.VISIBLE);
             settingsIconBtn.setVisibility(View.INVISIBLE);
             themeIconBtn.setVisibility(View.INVISIBLE);
@@ -559,6 +576,7 @@ public class MainActivity extends AppCompatActivity {
             lp.setMargins(0, 0, 0, 12);
 
             row.setOnClickListener(v -> {
+                readingFromDivan = true;
                 renderGhazalAt(item.index);
                 showSection(falSection);
                 scrollTop();
