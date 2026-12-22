@@ -17,6 +17,7 @@ import android.widget.EditText;
 import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
+import android.widget.Space;
 import android.widget.TextView;
 import android.widget.Toast;
 
@@ -108,7 +109,6 @@ public class MainActivity extends AppCompatActivity {
     private LinearLayout divanListContainer;
 
     private TextView settingsTitle;
-    private TextView settingsHint;
     private final Button[] paletteButtons = new Button[COLOR_PALETTES.length];
 
     @Override
@@ -140,7 +140,7 @@ public class MainActivity extends AppCompatActivity {
         backIconBtn.setVisibility(View.INVISIBLE);
 
         topSectionLabel = new TextView(this);
-        topSectionLabel.setText("نیت و شروع");
+        topSectionLabel.setText("");
         topSectionLabel.setTextSize(15f);
         topSectionLabel.setTypeface(Typeface.DEFAULT_BOLD);
         topSectionLabel.setGravity(Gravity.CENTER);
@@ -247,8 +247,12 @@ public class MainActivity extends AppCompatActivity {
 
         LinearLayout rowShare = new LinearLayout(this);
         rowShare.setOrientation(LinearLayout.HORIZONTAL);
-        rowShare.addView(copyBtn, halfParams(0, 0, 10, 0));
-        rowShare.addView(shareBtn, halfParams(0, 10, 0, 0));
+        rowShare.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
+        Space shareGap = new Space(this);
+        LinearLayout.LayoutParams gapLp = new LinearLayout.LayoutParams(24, 1);
+        rowShare.addView(copyBtn, halfParams(0, 0, 0, 0));
+        rowShare.addView(shareGap, gapLp);
+        rowShare.addView(shareBtn, halfParams(0, 0, 0, 0));
 
         falSection.addView(card);
         falSection.addView(rowNav);
@@ -285,16 +289,9 @@ public class MainActivity extends AppCompatActivity {
         settingsTitle.setTextSize(22f);
         settingsTitle.setTypeface(Typeface.DEFAULT_BOLD);
         settingsTitle.setGravity(Gravity.CENTER);
-        settingsTitle.setPadding(0, 0, 0, 10);
-
-        settingsHint = new TextView(this);
-        settingsHint.setText("در حالت شب همین رنگ‌ها کمی تیره‌تر اعمال می‌شوند.");
-        settingsHint.setTextSize(14f);
-        settingsHint.setGravity(Gravity.CENTER);
-        settingsHint.setPadding(0, 0, 0, 28);
+        settingsTitle.setPadding(0, 0, 0, 28);
 
         settingsSection.addView(settingsTitle);
-        settingsSection.addView(settingsHint);
 
         for (int i = 0; i < COLOR_PALETTES.length; i++) {
             final int idx = i;
@@ -493,7 +490,7 @@ public class MainActivity extends AppCompatActivity {
             settingsIconBtn.setVisibility(View.INVISIBLE);
             themeIconBtn.setVisibility(View.INVISIBLE);
         } else {
-            topSectionLabel.setText("نیت و شروع");
+            topSectionLabel.setText("");
             backIconBtn.setVisibility(View.INVISIBLE);
             themeIconBtn.setVisibility(View.VISIBLE);
             settingsIconBtn.setVisibility(View.VISIBLE);
@@ -683,7 +680,6 @@ public class MainActivity extends AppCompatActivity {
 
         settingsSection.setBackground(createCardDrawable(cardColor, strokeColor));
         settingsTitle.setTextColor(primaryText);
-        settingsHint.setTextColor(secondaryText);
 
         for (int i = 0; i < paletteButtons.length; i++) {
             int pBase = Color.parseColor(COLOR_PALETTES[i][1]);
@@ -722,6 +718,12 @@ public class MainActivity extends AppCompatActivity {
         return drawable;
     }
 
+    private void disableButtonShadow(Button btn) {
+        btn.setStateListAnimator(null);
+        btn.setElevation(0f);
+        btn.setTranslationZ(0f);
+    }
+
     private Button createStyledButton(String text) {
         Button btn = new Button(this);
         btn.setText(text);
@@ -729,6 +731,7 @@ public class MainActivity extends AppCompatActivity {
         btn.setTypeface(Typeface.DEFAULT_BOLD);
         btn.setAllCaps(false);
         btn.setPadding(24, 24, 24, 24);
+        disableButtonShadow(btn);
         return btn;
     }
 
@@ -739,6 +742,7 @@ public class MainActivity extends AppCompatActivity {
         btn.setTypeface(Typeface.DEFAULT_BOLD);
         btn.setAllCaps(false);
         btn.setPadding(0, 0, 0, 0);
+        disableButtonShadow(btn);
         return btn;
     }
 
@@ -748,6 +752,7 @@ public class MainActivity extends AppCompatActivity {
         bg.setColor(bgColor);
         bg.setCornerRadius(24f);
         btn.setBackground(bg);
+        disableButtonShadow(btn);
     }
 
     private void styleCircleButton(Button btn, int bgColor, int textColor) {
@@ -756,6 +761,7 @@ public class MainActivity extends AppCompatActivity {
         bg.setShape(GradientDrawable.OVAL);
         bg.setColor(bgColor);
         btn.setBackground(bg);
+        disableButtonShadow(btn);
     }
 
     private void loadGhazalsFromAssets() {
