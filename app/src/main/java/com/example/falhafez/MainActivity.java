@@ -552,7 +552,7 @@ public class MainActivity extends AppCompatActivity {
         if (cleanTitle.isEmpty()) {
             cleanTitle = "غزل شماره " + (item.index + 1);
         }
-        return (item.index + 1) + " - (" + cleanTitle + ")";
+        return (item.index + 1) + " - " + cleanTitle;
     }
 
     private void rebuildDivanList(String query) {
