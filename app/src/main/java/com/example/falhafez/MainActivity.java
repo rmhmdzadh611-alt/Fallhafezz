@@ -45,7 +45,7 @@ public class MainActivity extends AppCompatActivity {
             {"سبز", "#2E7D5B", "#D8EFE4", "#133B2A"},
             {"آبی", "#2F659E", "#D8E6F5", "#132D4A"},
             {"خاکستری", "#5C636A", "#E2E5E8", "#23272B"},
-            {"زرد", "#C89D1A", "#F6ECC8", "#473707"}
+            {"زرد", "#F2CB05", "#FFF4B8", "#4A3B00"}
     };
 
     private static class GhazalItem {
@@ -68,7 +68,6 @@ public class MainActivity extends AppCompatActivity {
     private String currentShareText = "";
     private boolean isDarkMode = false;
     private int paletteIndex = 0;
-    private boolean openedDivanFromWelcome = false;
     private boolean readingFromDivan = false;
 
     private FrameLayout screenContainer;
@@ -97,10 +96,10 @@ public class MainActivity extends AppCompatActivity {
     private FrameLayout rowNav;
     private Button prevGhazalBtn;
     private Button nextGhazalBtn;
+    private LinearLayout rowFal;
     private Button randomFalBtn;
     private Button copyBtn;
     private Button shareBtn;
-    private Button openDivanFalBtn;
 
     private TextView divanTitle;
     private LinearLayout divanListContainer;
@@ -212,7 +211,7 @@ public class MainActivity extends AppCompatActivity {
         card.addView(poemTitle);
         card.addView(poemBody);
 
-        // دکمه‌های دایره‌ای قبلی/بعدی چسبیده به گوشه‌های پایینی غزل
+        // دکمه‌های دایره‌ای قبلی/بعدی چسبیده به گوشه‌های پایینی غزل (فقط در دیوان)
         rowNav = new FrameLayout(this);
         rowNav.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
         rowNav.setPadding(0, 12, 0, 0);
@@ -230,9 +229,8 @@ public class MainActivity extends AppCompatActivity {
         randomFalBtn = createStyledButton("گرفتن فال جدید");
         copyBtn = createStyledButton("کپی غزل");
         shareBtn = createStyledButton("اشتراک‌گذاری");
-        openDivanFalBtn = createStyledButton("دیوان حافظ");
 
-        LinearLayout rowFal = new LinearLayout(this);
+        rowFal = new LinearLayout(this);
         rowFal.setOrientation(LinearLayout.HORIZONTAL);
         rowFal.setPadding(0, 20, 0, 12);
         rowFal.addView(randomFalBtn, fullWidthParams(0));
@@ -242,16 +240,10 @@ public class MainActivity extends AppCompatActivity {
         rowShare.addView(copyBtn, halfParams(0, 0, 10, 0));
         rowShare.addView(shareBtn, halfParams(0, 10, 0, 0));
 
-        LinearLayout rowDivan = new LinearLayout(this);
-        rowDivan.setOrientation(LinearLayout.HORIZONTAL);
-        rowDivan.setPadding(0, 12, 0, 0);
-        rowDivan.addView(openDivanFalBtn, fullWidthParams(0));
-
         falSection.addView(card);
         falSection.addView(rowNav);
         falSection.addView(rowFal);
         falSection.addView(rowShare);
-        falSection.addView(rowDivan);
 
         // ---------------- بخش دیوان حافظ ----------------
         divanSection = new LinearLayout(this);
@@ -325,7 +317,7 @@ public class MainActivity extends AppCompatActivity {
         stickySearchBar.setVisibility(View.GONE);
 
         searchInput = new EditText(this);
-        searchInput.setHint("جستجو در عنوان یا شماره غزل...");
+        searchInput.setHint("جستجو (مثلاً: غزل ۱۲ یا نام غزل)...");
         searchInput.setTextSize(15f);
         searchInput.setTextDirection(View.TEXT_DIRECTION_RTL);
         searchInput.setSingleLine(true);
@@ -369,30 +361,17 @@ public class MainActivity extends AppCompatActivity {
         });
 
         openDivanWelcomeBtn.setOnClickListener(v -> {
-            openedDivanFromWelcome = true;
+            readingFromDivan = false;
             showSection(divanSection);
             scrollTop();
         });
 
-        openDivanFalBtn.setOnClickListener(v -> {
-            openedDivanFromWelcome = false;
-            showSection(divanSection);
-            scrollTop();
-        });
-
-        prevGhazalBtn.setOnClickListener(v -> {
-            renderPreviousGhazal();
-            scrollTop();
-        });
-
-        nextGhazalBtn.setOnClickListener(v -> {
-            renderNextGhazal();
-            scrollTop();
-        });
+        prevGhazalBtn.setOnClickListener(v -> renderPreviousGhazal());
+        nextGhazalBtn.setOnClickListener(v -> renderNextGhazal());
 
         randomFalBtn.setOnClickListener(v -> {
             readingFromDivan = false;
-            updateNavButtonsVisibility();
+            updateFalActionsVisibility();
             renderRandomGhazal();
             scrollTop();
         });
@@ -447,16 +426,17 @@ public class MainActivity extends AppCompatActivity {
             showSection(welcomeSection);
             scrollTop();
         } else if (divanSection.getVisibility() == View.VISIBLE) {
-            showSection(openedDivanFromWelcome ? welcomeSection : falSection);
+            showSection(welcomeSection);
             scrollTop();
         } else if (falSection.getVisibility() == View.VISIBLE) {
             if (readingFromDivan) {
                 readingFromDivan = false;
                 showSection(divanSection);
+                scrollTop();
             } else {
                 showSection(welcomeSection);
+                scrollTop();
             }
-            scrollTop();
         }
     }
 
@@ -466,13 +446,14 @@ public class MainActivity extends AppCompatActivity {
         divanSection.setVisibility(target == divanSection ? View.VISIBLE : View.GONE);
         settingsSection.setVisibility(target == settingsSection ? View.VISIBLE : View.GONE);
         stickySearchBar.setVisibility(target == divanSection ? View.VISIBLE : View.GONE);
-        updateNavButtonsVisibility();
+        updateFalActionsVisibility();
         updateTopBarState();
     }
 
-    private void updateNavButtonsVisibility() {
-        rowNav.setVisibility(falSection.getVisibility() == View.VISIBLE && readingFromDivan
-                ? View.VISIBLE : View.GONE);
+    private void updateFalActionsVisibility() {
+        boolean isFalScreen = falSection.getVisibility() == View.VISIBLE;
+        rowNav.setVisibility(isFalScreen && readingFromDivan ? View.VISIBLE : View.GONE);
+        rowFal.setVisibility(isFalScreen && !readingFromDivan ? View.VISIBLE : View.GONE);
     }
 
     private void updateTopBarState() {
@@ -529,6 +510,17 @@ public class MainActivity extends AppCompatActivity {
         return p;
     }
 
+    private String normalizeSearchQuery(String raw) {
+        String q = raw.toLowerCase()
+                .replace('ي', 'ی')
+                .replace('ك', 'ک')
+                .replace("غزل", " ")
+                .replace("شماره", " ")
+                .replaceAll("\\s+", " ")
+                .trim();
+        return q;
+    }
+
     private void rebuildDivanList(String query) {
         divanListContainer.removeAllViews();
 
@@ -542,14 +534,17 @@ public class MainActivity extends AppCompatActivity {
             return;
         }
 
-        String q = query.toLowerCase();
+        String q = normalizeSearchQuery(query);
         int shown = 0;
 
         for (GhazalItem item : ghazals) {
+            String titleNorm = item.title.toLowerCase().replace('ي', 'ی').replace('ك', 'ک');
+            String textNorm = item.text.toLowerCase().replace('ي', 'ی').replace('ك', 'ک');
             boolean matches = q.isEmpty()
-                    || item.title.toLowerCase().contains(q)
-                    || String.valueOf(item.id).contains(q)
-                    || String.valueOf(item.index + 1).contains(q);
+                    || titleNorm.contains(q)
+                    || textNorm.contains(q)
+                    || String.valueOf(item.id).equals(q)
+                    || String.valueOf(item.index + 1).equals(q);
 
             if (!matches) continue;
 
@@ -625,6 +620,8 @@ public class MainActivity extends AppCompatActivity {
 
         int primaryBtnBg = isDarkMode ? darkenColor(basePrimary, 0.58f) : basePrimary;
         int secondaryBtnBg = isDarkMode ? darkenColor(basePrimary, 0.34f) : baseSecondary;
+        int primaryBtnText = (paletteIndex == 4 && !isDarkMode)
+                ? Color.parseColor("#2A1E14") : Color.WHITE;
         int secondaryBtnText = isDarkMode ? Color.parseColor("#F3E9DC") : Color.parseColor(palette[3]);
 
         screenContainer.setBackgroundColor(bgColor);
@@ -661,19 +658,19 @@ public class MainActivity extends AppCompatActivity {
         for (int i = 0; i < paletteButtons.length; i++) {
             int pBase = Color.parseColor(COLOR_PALETTES[i][1]);
             int pBg = isDarkMode ? darkenColor(pBase, 0.58f) : pBase;
+            int pText = (i == 4 && !isDarkMode) ? Color.parseColor("#2A1E14") : Color.WHITE;
             String label = (i == paletteIndex ? "✓ " : "") + COLOR_PALETTES[i][0];
             paletteButtons[i].setText(label);
-            styleButton(paletteButtons[i], pBg, Color.WHITE);
+            styleButton(paletteButtons[i], pBg, pText);
         }
 
         applyListItemThemes();
 
-        styleButton(startBtn, primaryBtnBg, Color.WHITE);
-        styleButton(randomFalBtn, primaryBtnBg, Color.WHITE);
+        styleButton(startBtn, primaryBtnBg, primaryBtnText);
+        styleButton(randomFalBtn, primaryBtnBg, primaryBtnText);
         styleCircleButton(prevGhazalBtn, secondaryBtnBg, secondaryBtnText);
         styleCircleButton(nextGhazalBtn, secondaryBtnBg, secondaryBtnText);
         styleButton(openDivanWelcomeBtn, secondaryBtnBg, secondaryBtnText);
-        styleButton(openDivanFalBtn, secondaryBtnBg, secondaryBtnText);
         styleButton(copyBtn, secondaryBtnBg, secondaryBtnText);
         styleButton(shareBtn, secondaryBtnBg, secondaryBtnText);
     }
