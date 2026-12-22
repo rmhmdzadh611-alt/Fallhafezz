@@ -69,6 +69,7 @@ public class MainActivity extends AppCompatActivity {
     private boolean isDarkMode = false;
     private int paletteIndex = 0;
     private boolean readingFromDivan = false;
+    private int savedDivanScrollY = 0;
 
     private FrameLayout screenContainer;
     private LinearLayout topBar;
@@ -98,6 +99,8 @@ public class MainActivity extends AppCompatActivity {
     private Button nextGhazalBtn;
     private LinearLayout rowFal;
     private Button randomFalBtn;
+    private LinearLayout rowDivan;
+    private Button openDivanBtn;
     private Button copyBtn;
     private Button shareBtn;
 
@@ -227,6 +230,7 @@ public class MainActivity extends AppCompatActivity {
         rowNav.addView(nextGhazalBtn, nextLp);
 
         randomFalBtn = createStyledButton("گرفتن فال جدید");
+        openDivanBtn = createStyledButton("دیوان حافظ");
         copyBtn = createStyledButton("کپی غزل");
         shareBtn = createStyledButton("اشتراک‌گذاری");
 
@@ -234,6 +238,12 @@ public class MainActivity extends AppCompatActivity {
         rowFal.setOrientation(LinearLayout.HORIZONTAL);
         rowFal.setPadding(0, 20, 0, 12);
         rowFal.addView(randomFalBtn, fullWidthParams(0));
+
+        rowDivan = new LinearLayout(this);
+        rowDivan.setOrientation(LinearLayout.HORIZONTAL);
+        rowDivan.setPadding(0, 20, 0, 12);
+        rowDivan.setVisibility(View.GONE);
+        rowDivan.addView(openDivanBtn, fullWidthParams(0));
 
         LinearLayout rowShare = new LinearLayout(this);
         rowShare.setOrientation(LinearLayout.HORIZONTAL);
@@ -243,6 +253,7 @@ public class MainActivity extends AppCompatActivity {
         falSection.addView(card);
         falSection.addView(rowNav);
         falSection.addView(rowFal);
+        falSection.addView(rowDivan);
         falSection.addView(rowShare);
 
         // ---------------- بخش دیوان حافظ ----------------
@@ -363,7 +374,13 @@ public class MainActivity extends AppCompatActivity {
         openDivanWelcomeBtn.setOnClickListener(v -> {
             readingFromDivan = false;
             showSection(divanSection);
-            scrollTop();
+            resetDivanScroll();
+        });
+
+        openDivanBtn.setOnClickListener(v -> {
+            readingFromDivan = false;
+            showSection(divanSection);
+            resetDivanScroll();
         });
 
         prevGhazalBtn.setOnClickListener(v -> renderPreviousGhazal());
@@ -426,14 +443,16 @@ public class MainActivity extends AppCompatActivity {
             showSection(welcomeSection);
             scrollTop();
         } else if (divanSection.getVisibility() == View.VISIBLE) {
+            resetDivanScroll();
             showSection(welcomeSection);
             scrollTop();
         } else if (falSection.getVisibility() == View.VISIBLE) {
             if (readingFromDivan) {
                 readingFromDivan = false;
                 showSection(divanSection);
-                scrollTop();
+                scrollToDivanSavedPosition();
             } else {
+                resetDivanScroll();
                 showSection(welcomeSection);
                 scrollTop();
             }
@@ -453,6 +472,7 @@ public class MainActivity extends AppCompatActivity {
     private void updateFalActionsVisibility() {
         boolean isFalScreen = falSection.getVisibility() == View.VISIBLE;
         rowNav.setVisibility(isFalScreen && readingFromDivan ? View.VISIBLE : View.GONE);
+        rowDivan.setVisibility(isFalScreen && readingFromDivan ? View.VISIBLE : View.GONE);
         rowFal.setVisibility(isFalScreen && !readingFromDivan ? View.VISIBLE : View.GONE);
     }
 
@@ -481,7 +501,17 @@ public class MainActivity extends AppCompatActivity {
     }
 
     private void scrollTop() {
-        scrollView.post(() -> scrollView.fullScroll(View.FOCUS_UP));
+        scrollView.post(() -> scrollView.scrollTo(0, 0));
+    }
+
+    private void resetDivanScroll() {
+        savedDivanScrollY = 0;
+        scrollTop();
+    }
+
+    private void scrollToDivanSavedPosition() {
+        final int targetY = savedDivanScrollY;
+        scrollView.post(() -> scrollView.scrollTo(0, targetY));
     }
 
     private TextView createIconBadge(String symbol) {
@@ -511,14 +541,13 @@ public class MainActivity extends AppCompatActivity {
     }
 
     private String normalizeSearchQuery(String raw) {
-        String q = raw.toLowerCase()
+        return raw.toLowerCase()
                 .replace('ي', 'ی')
                 .replace('ك', 'ک')
                 .replace("غزل", " ")
                 .replace("شماره", " ")
                 .replaceAll("\\s+", " ")
                 .trim();
-        return q;
     }
 
     private void rebuildDivanList(String query) {
@@ -560,6 +589,7 @@ public class MainActivity extends AppCompatActivity {
             lp.setMargins(0, 0, 0, 12);
 
             row.setOnClickListener(v -> {
+                savedDivanScrollY = scrollView.getScrollY();
                 readingFromDivan = true;
                 renderGhazalAt(item.index);
                 showSection(falSection);
@@ -671,6 +701,7 @@ public class MainActivity extends AppCompatActivity {
         styleCircleButton(prevGhazalBtn, secondaryBtnBg, secondaryBtnText);
         styleCircleButton(nextGhazalBtn, secondaryBtnBg, secondaryBtnText);
         styleButton(openDivanWelcomeBtn, secondaryBtnBg, secondaryBtnText);
+        styleButton(openDivanBtn, secondaryBtnBg, secondaryBtnText);
         styleButton(copyBtn, secondaryBtnBg, secondaryBtnText);
         styleButton(shareBtn, secondaryBtnBg, secondaryBtnText);
     }
