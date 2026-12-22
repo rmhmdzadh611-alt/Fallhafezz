@@ -232,8 +232,8 @@ public class MainActivity extends AppCompatActivity {
         copyBtn = createStyledButton("کپی غزل");
         shareBtn = createStyledButton("اشتراک‌گذاری");
         openDivanFalBtn = createStyledButton("دیوان حافظ");
-        prevGhazalBtn = createStyledButton("غزل قبلی");
-        nextGhazalBtn = createStyledButton("غزل بعدی");
+        prevGhazalBtn = createStyledButton("<-");
+        nextGhazalBtn = createStyledButton("->");
 
         LinearLayout rowFal = new LinearLayout(this);
         rowFal.setOrientation(LinearLayout.HORIZONTAL);
