@@ -547,6 +547,14 @@ public class MainActivity extends AppCompatActivity {
                 .trim();
     }
 
+    private String formatDivanRowTitle(GhazalItem item) {
+        String cleanTitle = item.title != null ? item.title.trim() : "";
+        if (cleanTitle.isEmpty()) {
+            cleanTitle = "غزل شماره " + (item.index + 1);
+        }
+        return (item.index + 1) + " - (" + cleanTitle + ")";
+    }
+
     private void rebuildDivanList(String query) {
         divanListContainer.removeAllViews();
 
@@ -575,7 +583,7 @@ public class MainActivity extends AppCompatActivity {
             if (!matches) continue;
 
             TextView row = new TextView(this);
-            row.setText((item.index + 1) + " - " + item.title);
+            row.setText(formatDivanRowTitle(item));
             row.setTextSize(16f);
             row.setTextDirection(View.TEXT_DIRECTION_RTL);
             row.setGravity(Gravity.START | Gravity.CENTER_VERTICAL);
