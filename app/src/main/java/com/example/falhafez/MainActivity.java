@@ -8,10 +8,10 @@ import android.graphics.Color;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.os.Bundle;
-import android.text.Editable;
-import android.text.TextWatcher;
 import android.view.Gravity;
 import android.view.View;
+import android.view.inputmethod.EditorInfo;
+import android.view.inputmethod.InputMethodManager;
 import android.widget.Button;
 import android.widget.EditText;
 import android.widget.FrameLayout;
@@ -71,6 +71,7 @@ public class MainActivity extends AppCompatActivity {
     private int paletteIndex = 0;
     private boolean readingFromDivan = false;
     private int savedDivanScrollY = 0;
+    private String activeSearchQuery = "";
 
     private FrameLayout screenContainer;
     private LinearLayout topBar;
@@ -87,6 +88,7 @@ public class MainActivity extends AppCompatActivity {
 
     private FrameLayout stickySearchBar;
     private EditText searchInput;
+    private Button searchBtn;
 
     private TextView welcomeSubtitle;
     private Button startBtn;
@@ -319,19 +321,37 @@ public class MainActivity extends AppCompatActivity {
         mainColumn.addView(topBar);
         mainColumn.addView(scrollView, scrollParams);
 
-        // نوار جست‌وجوی ثابت در پایین دیوان
+        // نوار جست‌وجوی ثابت در پایین دیوان (فقط با دکمه جستجو می‌کند)
         stickySearchBar = new FrameLayout(this);
         stickySearchBar.setPadding(36, 16, 36, 28);
         stickySearchBar.setVisibility(View.GONE);
 
+        LinearLayout searchRow = new LinearLayout(this);
+        searchRow.setOrientation(LinearLayout.HORIZONTAL);
+        searchRow.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
+        searchRow.setGravity(Gravity.CENTER_VERTICAL);
+
         searchInput = new EditText(this);
-        searchInput.setHint("جستجو (مثلاً: غزل ۱۲ یا نام غزل)...");
+        searchInput.setHint("نام یا شماره غزل (مثلاً: دل یا ۱۲)...");
         searchInput.setTextSize(15f);
         searchInput.setTextDirection(View.TEXT_DIRECTION_RTL);
         searchInput.setSingleLine(true);
+        searchInput.setImeOptions(EditorInfo.IME_ACTION_SEARCH);
         searchInput.setPadding(28, 22, 28, 22);
 
-        stickySearchBar.addView(searchInput, new FrameLayout.LayoutParams(
+        searchBtn = createStyledButton("جستجو");
+        searchBtn.setPadding(34, 22, 34, 22);
+
+        LinearLayout.LayoutParams inputLp = new LinearLayout.LayoutParams(
+                0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
+        LinearLayout.LayoutParams searchBtnLp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        searchBtnLp.setMargins(14, 0, 0, 0);
+
+        searchRow.addView(searchInput, inputLp);
+        searchRow.addView(searchBtn, searchBtnLp);
+
+        stickySearchBar.addView(searchRow, new FrameLayout.LayoutParams(
                 FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.WRAP_CONTENT));
 
         FrameLayout.LayoutParams stickyParams = new FrameLayout.LayoutParams(
@@ -390,19 +410,13 @@ public class MainActivity extends AppCompatActivity {
             scrollTop();
         });
 
-        searchInput.addTextChangedListener(new TextWatcher() {
-            @Override
-            public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
-
-            @Override
-            public void onTextChanged(CharSequence s, int start, int before, int count) {
-                String query = s != null ? s.toString().trim() : "";
-                rebuildDivanList(query);
-                applyListItemThemes();
+        searchBtn.setOnClickListener(v -> triggerDivanSearch());
+        searchInput.setOnEditorActionListener((v, actionId, event) -> {
+            if (actionId == EditorInfo.IME_ACTION_SEARCH) {
+                triggerDivanSearch();
+                return true;
             }
-
-            @Override
-            public void afterTextChanged(Editable s) {}
+            return false;
         });
 
         copyBtn.setOnClickListener(v -> {
@@ -435,11 +449,32 @@ public class MainActivity extends AppCompatActivity {
         });
     }
 
+    private void triggerDivanSearch() {
+        String query = searchInput.getText() != null ? searchInput.getText().toString().trim() : "";
+        activeSearchQuery = query;
+        rebuildDivanList(activeSearchQuery);
+        applyListItemThemes();
+        resetDivanScroll();
+        hideKeyboard();
+    }
+
+    private void hideKeyboard() {
+        InputMethodManager imm = (InputMethodManager) getSystemService(INPUT_METHOD_SERVICE);
+        if (imm != null && searchInput != null) {
+            imm.hideSoftInputFromWindow(searchInput.getWindowToken(), 0);
+        }
+    }
+
     private void handleBackNavigation() {
+        hideKeyboard();
         if (settingsSection.getVisibility() == View.VISIBLE) {
             showSection(welcomeSection);
             scrollTop();
         } else if (divanSection.getVisibility() == View.VISIBLE) {
+            activeSearchQuery = "";
+            searchInput.setText("");
+            rebuildDivanList("");
+            applyListItemThemes();
             resetDivanScroll();
             showSection(welcomeSection);
             scrollTop();
@@ -537,10 +572,19 @@ public class MainActivity extends AppCompatActivity {
         return p;
     }
 
-    private String normalizeSearchQuery(String raw) {
+    private String normalizePersianText(String raw) {
         return raw.toLowerCase()
                 .replace('ي', 'ی')
                 .replace('ك', 'ک')
+                .replace('ة', 'ه')
+                .replace('ۀ', 'ه')
+                .replace('\u200C', ' ')
+                .replaceAll("\\s+", " ")
+                .trim();
+    }
+
+    private String normalizeSearchQuery(String raw) {
+        return normalizePersianText(raw)
                 .replace("غزل", " ")
                 .replace("شماره", " ")
                 .replaceAll("\\s+", " ")
@@ -569,16 +613,22 @@ public class MainActivity extends AppCompatActivity {
         }
 
         String q = normalizeSearchQuery(query);
+        boolean isNumericQuery = !q.isEmpty() && q.matches("\\d+");
         int shown = 0;
 
         for (GhazalItem item : ghazals) {
-            String titleNorm = item.title.toLowerCase().replace('ي', 'ی').replace('ك', 'ک');
-            String textNorm = item.text.toLowerCase().replace('ي', 'ی').replace('ك', 'ک');
-            boolean matches = q.isEmpty()
-                    || titleNorm.contains(q)
-                    || textNorm.contains(q)
-                    || String.valueOf(item.id).equals(q)
-                    || String.valueOf(item.index + 1).equals(q);
+            String titleNorm = normalizePersianText(item.title);
+            String numberByIndex = String.valueOf(item.index + 1);
+            String numberById = String.valueOf(item.id);
+
+            boolean matches;
+            if (q.isEmpty()) {
+                matches = true;
+            } else if (isNumericQuery) {
+                matches = numberByIndex.equals(q) || numberById.equals(q);
+            } else {
+                matches = titleNorm.contains(q);
+            }
 
             if (!matches) continue;
 
@@ -607,7 +657,7 @@ public class MainActivity extends AppCompatActivity {
 
         if (shown == 0) {
             TextView noMatch = new TextView(this);
-            noMatch.setText("غزلی با این عبارت پیدا نشد.");
+            noMatch.setText("غزلی با این نام یا شماره پیدا نشد.");
             noMatch.setTextSize(15f);
             noMatch.setGravity(Gravity.CENTER);
             noMatch.setPadding(24, 40, 24, 40);
@@ -685,6 +735,7 @@ public class MainActivity extends AppCompatActivity {
         searchInput.setTextColor(primaryText);
         searchInput.setHintTextColor(hintColor);
         searchInput.setBackground(createCardDrawable(cardColor, strokeColor));
+        styleButton(searchBtn, primaryBtnBg, primaryBtnText);
 
         settingsSection.setBackground(createCardDrawable(cardColor, strokeColor));
         settingsTitle.setTextColor(primaryText);
